@@ -14,4 +14,3 @@ public record AttemptSummary(
         boolean autoSubmitted
 ) {
 }
-

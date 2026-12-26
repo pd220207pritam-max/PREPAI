@@ -7,4 +7,3 @@ public record SequencedScorePoint(
         double scorePercent
 ) {
 }
-

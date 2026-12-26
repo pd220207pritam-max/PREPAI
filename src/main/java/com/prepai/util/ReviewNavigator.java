@@ -43,20 +43,12 @@ public class ReviewNavigator {
         return filteredItems;
     }
 
-    public int getFilteredCount() {
-        return filteredItems.size();
-    }
-
     public int getCount(ReviewFilter filter) {
         return switch (filter) {
             case ALL -> allItems.size();
             case CORRECT -> correctItems.size();
             case INCORRECT -> incorrectItems.size();
         };
-    }
-
-    public int getCurrentIndex() {
-        return currentIndex;
     }
 
     public ReviewItem getCurrentItem() {
@@ -108,9 +100,7 @@ public class ReviewNavigator {
         }
     }
 
-
-
-    public void setFilter(ReviewFilter filter) {
+public void setFilter(ReviewFilter filter) {
         if (this.currentFilter == filter) {
             return;
         }
@@ -143,4 +133,3 @@ public class ReviewNavigator {
         currentIndex = 0;
     }
 }
-

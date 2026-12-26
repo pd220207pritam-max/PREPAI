@@ -52,10 +52,6 @@ public final class LoggingConfig {
         }
     }
 
-    public static synchronized void configureFileLogging(String ignoredDbPath) {
-        configureFileLogging();
-    }
-
     public static synchronized void closeFileLogging() {
         if (activeFileHandler != null) {
             try {

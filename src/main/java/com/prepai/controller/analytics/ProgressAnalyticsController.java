@@ -3,9 +3,14 @@ package com.prepai.controller.analytics;
 import com.prepai.config.AppContext;
 import com.prepai.controller.shell.AppShellController;
 import com.prepai.model.AnalyticsData;
+import com.prepai.model.Difficulty;
+import com.prepai.model.QuizSetup;
 import com.prepai.model.SequencedScorePoint;
+import com.prepai.model.SkillPerformance;
 import com.prepai.model.SubjectRank;
+import com.prepai.model.TopicPerformance;
 import com.prepai.model.User;
+import com.prepai.model.WeaknessReport;
 import com.prepai.util.AsyncLoader;
 import com.prepai.util.DisplayFormat;
 import com.prepai.util.Messages;
@@ -35,8 +40,7 @@ import java.util.Optional;
 
 public class ProgressAnalyticsController {
 
-
-    @FXML private ScrollPane scrollPane;
+@FXML private ScrollPane scrollPane;
     @FXML private VBox loadingPane;
     @FXML private Label loadingTextLabel;
     @FXML private VBox errorPane;
@@ -83,6 +87,18 @@ public class ProgressAnalyticsController {
 
     @FXML private VBox insufficientDataCard;
     @FXML private Label insufficientDataLabel;
+
+    @FXML private HBox weaknessDetailsBox;
+    @FXML private Label skillProfileSub;
+    @FXML private VBox skillListContainer;
+    @FXML private Label weakTopicsSub;
+    @FXML private VBox weakTopicsListContainer;
+
+    @FXML private VBox analyticsAdviceCard;
+    @FXML private Label analyticsAdviceTagLabel;
+    @FXML private Label analyticsAdviceStatusLabel;
+    @FXML private Button getAiAdviceBtn;
+    @FXML private Label analyticsAdviceLabel;
 
     private ScreenNavigator navigator;
     private AppShellController appShellController;
@@ -223,9 +239,7 @@ public class ProgressAnalyticsController {
         asyncLoader.load(() -> context.getAnalyticsService().loadAnalytics(effectiveUserId), this::populateData);
     }
 
-
-
-    @FXML
+@FXML
     private void onRetryClick() {
         loadAnalyticsData();
     }
@@ -272,6 +286,191 @@ public class ProgressAnalyticsController {
             insufficientDataCard.setVisible(true);
             insufficientDataCard.setManaged(true);
         }
+
+        renderWeaknessSection(data);
+    }
+
+    private void renderWeaknessSection(AnalyticsData data) {
+        if (weaknessDetailsBox == null || analyticsAdviceCard == null) {
+            return;
+        }
+        WeaknessReport report = data.weaknessReport();
+        boolean hasBreakdown = report != null
+                && (!report.skillBreakdown().isEmpty() || !report.topicBreakdown().isEmpty());
+
+        weaknessDetailsBox.setVisible(hasBreakdown);
+        weaknessDetailsBox.setManaged(hasBreakdown);
+        analyticsAdviceCard.setVisible(hasBreakdown);
+        analyticsAdviceCard.setManaged(hasBreakdown);
+
+        if (!hasBreakdown) {
+            return;
+        }
+
+        if (skillListContainer != null) {
+            skillListContainer.getChildren().clear();
+            var weakestSkillOpt = report.weakestSkill();
+            for (SkillPerformance sp : report.skillBreakdown()) {
+                boolean isWeakest = weakestSkillOpt.isPresent()
+                        && weakestSkillOpt.get().skillType() == sp.skillType();
+                VBox row = new VBox(6.0);
+
+                HBox topRow = new HBox(8.0);
+                topRow.setAlignment(Pos.CENTER_LEFT);
+
+                Label nameLabel = new Label(sp.skillType().getDisplayName());
+                nameLabel.getStyleClass().add("body-md");
+                topRow.getChildren().add(nameLabel);
+
+                if (isWeakest) {
+                    Label pill = new Label("NEEDS WORK");
+                    pill.getStyleClass().addAll("pill-tag", "tag-needs-work");
+                    topRow.getChildren().add(pill);
+                }
+
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                topRow.getChildren().add(spacer);
+
+                Label statLabel = new Label(DisplayFormat.percent(sp.getAccuracyPercent())
+                        + "   " + String.format(Messages.ANALYTICS_ANSWERED_SUMMARY, sp.correct(), sp.answered()));
+                statLabel.getStyleClass().add("label-mono-sm");
+                topRow.getChildren().add(statLabel);
+
+                StackPane track = new StackPane();
+                track.getStyleClass().add("analytics-subject-bar-track");
+                track.setMinHeight(6.0);
+                track.setPrefHeight(6.0);
+                track.setMaxHeight(6.0);
+                track.setAlignment(Pos.CENTER_LEFT);
+
+                Region bar = new Region();
+                bar.setMinHeight(6.0);
+                bar.setPrefHeight(6.0);
+                bar.setMaxHeight(6.0);
+                if (isWeakest) {
+                    bar.getStyleClass().add("analytics-subject-bar-vermilion");
+                } else if (sp.getAccuracyPercent() >= 80.0) {
+                    bar.getStyleClass().add("analytics-subject-bar-lime");
+                } else {
+                    bar.getStyleClass().add("analytics-subject-bar-ink");
+                }
+                double fraction = Math.min(1.0, Math.max(0.0, sp.getAccuracyPercent() / 100.0));
+                bar.prefWidthProperty().bind(track.widthProperty().multiply(fraction));
+                track.getChildren().add(bar);
+
+                row.getChildren().addAll(topRow, track);
+                skillListContainer.getChildren().add(row);
+            }
+        }
+
+        if (weakTopicsListContainer != null) {
+            weakTopicsListContainer.getChildren().clear();
+            List<TopicPerformance> topics = report.topicBreakdown();
+            int limit = Math.min(6, topics.size());
+            for (int i = 0; i < limit; i++) {
+                TopicPerformance tp = topics.get(i);
+                HBox row = new HBox(10.0);
+                row.setAlignment(Pos.CENTER_LEFT);
+                row.getStyleClass().add("hairline-row");
+
+                Label idxLbl = new Label(String.format("%02d", i + 1));
+                idxLbl.getStyleClass().addAll("label-mono-sm", "text-muted");
+
+                VBox nameCol = new VBox(2.0);
+                HBox.setHgrow(nameCol, Priority.ALWAYS);
+                Label topicLbl = new Label(tp.topic());
+                topicLbl.getStyleClass().add("body-md");
+                Label subjLbl = new Label(tp.categoryName());
+                subjLbl.getStyleClass().addAll("label-mono-sm", "text-muted");
+                nameCol.getChildren().addAll(topicLbl, subjLbl);
+
+                Label statLbl = new Label(DisplayFormat.percent(tp.getAccuracyPercent())
+                        + " · " + tp.correct() + "/" + tp.answered());
+                statLbl.getStyleClass().add("label-mono-sm");
+                if (tp.correct() < tp.answered()) {
+                    statLbl.getStyleClass().add("text-vermilion");
+                }
+
+                Button practiceBtn = new Button("Practice with AI →");
+                practiceBtn.getStyleClass().add("btn-link");
+                practiceBtn.setOnAction(e -> {
+                    AppContext context = appContext != null ? appContext : AppContext.getInstance();
+                    QuizSetup setup = new QuizSetup(
+                            java.util.Set.of(tp.categoryId()),
+                            Difficulty.MEDIUM,
+                            10,
+                            tp.topic(),
+                            true
+                    );
+                    context.getNavigationState().setPendingAiQuizSetup(setup);
+                    if (appShellController != null) {
+                        appShellController.showMockInterview();
+                    }
+                });
+
+                row.getChildren().addAll(idxLbl, nameCol, statLbl, practiceBtn);
+                weakTopicsListContainer.getChildren().add(row);
+            }
+        }
+
+        if (analyticsAdviceTagLabel != null) {
+            analyticsAdviceTagLabel.getStyleClass().removeAll("tag-strongest", "tag-needs-work");
+            analyticsAdviceTagLabel.getStyleClass().add(report.weakestSkill().isEmpty() && report.weakestTopic().isEmpty()
+                    ? "tag-strongest" : "tag-needs-work");
+        }
+        if (analyticsAdviceLabel != null) {
+            analyticsAdviceLabel.setText(report.fallbackAdvice());
+        }
+        if (analyticsAdviceStatusLabel != null) {
+            analyticsAdviceStatusLabel.setText("Based on your topics and skill areas");
+        }
+        if (getAiAdviceBtn != null) {
+            AppContext context = appContext != null ? appContext : AppContext.getInstance();
+            boolean configured = context.getGroqConfig() != null && context.getGroqConfig().isConfigured();
+            getAiAdviceBtn.setVisible(configured);
+            getAiAdviceBtn.setManaged(configured);
+            getAiAdviceBtn.setDisable(false);
+            getAiAdviceBtn.setText("Get AI study advice →");
+        }
+    }
+
+    @FXML
+    private void onGetAiAdviceClick() {
+        if (cachedData == null) {
+            return;
+        }
+        AppContext context = appContext != null ? appContext : AppContext.getInstance();
+        if (context.getWeaknessAdviceService() == null) {
+            return;
+        }
+        if (getAiAdviceBtn != null) {
+            getAiAdviceBtn.setDisable(true);
+            getAiAdviceBtn.setText("Analyzing…");
+        }
+        if (analyticsAdviceStatusLabel != null) {
+            analyticsAdviceStatusLabel.setText("Generating personalized plan…");
+        }
+
+        final AnalyticsData snapshot = cachedData;
+        context.getAppExecutor().execute(() -> {
+            String advice = context.getWeaknessAdviceService().generateOverallAdvice(snapshot);
+            Platform.runLater(() -> {
+                if (!active) {
+                    return;
+                }
+                if (analyticsAdviceLabel != null && advice != null && !advice.isBlank()) {
+                    analyticsAdviceLabel.setText(advice);
+                }
+                if (analyticsAdviceStatusLabel != null) {
+                    analyticsAdviceStatusLabel.setText("Personalized AI study advice");
+                }
+                if (getAiAdviceBtn != null) {
+                    getAiAdviceBtn.setDisable(false);
+                    getAiAdviceBtn.setText("Refresh AI advice");
+                }
+            });
+        });
     }
 
     @FXML

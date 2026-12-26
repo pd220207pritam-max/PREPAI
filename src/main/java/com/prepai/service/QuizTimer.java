@@ -76,10 +76,6 @@ public class QuizTimer {
         }
     }
 
-    public boolean isCancelled() {
-        return cancelled.get();
-    }
-
     private static void runOnFxThread(Runnable action) {
         try {
             Platform.runLater(action);
@@ -88,4 +84,3 @@ public class QuizTimer {
         }
     }
 }
-

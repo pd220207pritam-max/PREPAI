@@ -6,11 +6,6 @@ public final class AppConfig {
     public static final String VERSION = "1.0";
     public static final String APP_SUBTITLE = "Interview preparation for students and job seekers.";
 
-    public static final double DEFAULT_WINDOW_WIDTH = 1440.0;
-    public static final double DEFAULT_WINDOW_HEIGHT = 900.0;
-    public static final double MIN_WINDOW_WIDTH = 1100.0;
-    public static final double MIN_WINDOW_HEIGHT = 680.0;
-
     public static final int SECONDS_PER_QUESTION = 75;
     public static final int MIN_QUESTIONS = 5;
     public static final int MAX_QUESTIONS = 30;
@@ -25,16 +20,8 @@ public final class AppConfig {
         options = (launchOptions != null) ? launchOptions : LaunchOptions.defaults();
     }
 
-    public static int secondsPerQuestion() {
-        return options.secondsPerQuestion();
-    }
-
     public static int getSecondsPerQuestion() {
         return options.secondsPerQuestion();
-    }
-
-    public static String getDbPath() {
-        return options.dbPath();
     }
 
     private AppConfig() {

@@ -15,11 +15,14 @@ import com.prepai.model.QuizAttempt;
 import com.prepai.model.ResultData;
 import com.prepai.model.ReviewData;
 import com.prepai.model.ReviewItem;
+import com.prepai.model.WeaknessReport;
 import com.prepai.util.Messages;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 public class AttemptService {
@@ -59,6 +62,10 @@ public class AttemptService {
 
         OptionalDouble priorAverage = analyticsDao.averageScoreExcluding(userId, attemptId);
         List<String> categoryNames = quizAttemptDao.findCategoryNamesByAttemptId(attemptId);
+        Map<Integer, String> catNameMap = WeaknessAdviceService.toCategoryNameMap(categoryDao.findAll());
+        Optional<String> cachedAdvice = quizAttemptDao.findAdvice(attemptId);
+        WeaknessReport weaknessReport = WeaknessAdviceService.analyzeAttempt(items, catNameMap, cachedAdvice);
+
         AttemptSummary summary = new AttemptSummary(
                 attempt.getId(),
                 attempt.getSubmittedAt(),
@@ -71,7 +78,7 @@ public class AttemptService {
                 attempt.isAutoSubmitted()
         );
 
-        return new ResultData(summary, attempt.getTimeLimitSeconds(), notAnsweredCount, statuses, priorAverage);
+        return new ResultData(summary, attempt.getTimeLimitSeconds(), notAnsweredCount, statuses, priorAverage, weaknessReport);
     }
 
     public ReviewData loadReview(int userId, int attemptId) throws DatabaseException, QuizException {
@@ -114,4 +121,3 @@ public class AttemptService {
         return new HistoryPage(rows, totalFiltered, page, pageCount, overallStats);
     }
 }
-

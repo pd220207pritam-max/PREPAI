@@ -31,5 +31,10 @@ public interface QuizAttemptDao {
     List<String> findCategoryNamesByAttemptId(int attemptId) throws DatabaseException;
 
     Set<Integer> findCategoryIdsByAttemptId(int attemptId) throws DatabaseException;
-}
 
+    Optional<String> findAdvice(int attemptId) throws DatabaseException;
+
+    void saveAdvice(int attemptId, String advice) throws DatabaseException;
+
+    boolean isAiAttempt(int attemptId) throws DatabaseException;
+}

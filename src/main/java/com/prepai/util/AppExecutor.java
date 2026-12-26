@@ -1,9 +1,7 @@
 package com.prepai.util;
 
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,14 +35,6 @@ public class AppExecutor {
         executorService.execute(task);
     }
 
-    public <T> Future<T> submit(Callable<T> task) {
-        return executorService.submit(task);
-    }
-
-    public boolean isShutdown() {
-        return executorService.isShutdown();
-    }
-
     public synchronized void shutdown() {
         if (executorService.isShutdown()) {
             return;
@@ -61,4 +51,3 @@ public class AppExecutor {
         }
     }
 }
-

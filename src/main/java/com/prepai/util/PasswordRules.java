@@ -39,4 +39,3 @@ public final class PasswordRules {
     private PasswordRules() {
     }
 }
-

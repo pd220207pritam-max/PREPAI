@@ -139,4 +139,3 @@
         <ModalOverlay fx:id="modalOverlay"/>
     </children>
 </StackPane>
-

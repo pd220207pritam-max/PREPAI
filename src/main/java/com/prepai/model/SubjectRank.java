@@ -17,9 +17,4 @@ public record SubjectRank(
     public boolean isAttempted() {
         return answered > 0;
     }
-
-    public boolean isEligibleForTag() {
-        return answered >= 5;
-    }
 }
-

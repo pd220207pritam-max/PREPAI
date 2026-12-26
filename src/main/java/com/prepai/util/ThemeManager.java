@@ -52,9 +52,7 @@ public final class ThemeManager {
         LOGGER.info("Theme switched to: " + currentTheme);
     }
 
-
-
-    public static Theme getCurrentTheme() {
+public static Theme getCurrentTheme() {
         return currentTheme;
     }
 }

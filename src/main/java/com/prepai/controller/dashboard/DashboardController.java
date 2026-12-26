@@ -124,9 +124,7 @@ public class DashboardController extends BaseController {
         this.appShellController = appShellController;
     }
 
-
-
-    public void deactivate() {
+public void deactivate() {
         this.active = false;
     }
 
@@ -331,9 +329,7 @@ public class DashboardController extends BaseController {
                 data -> populateData(data, currentUser));
     }
 
-
-
-    private void populateData(DashboardService.DashboardData data, User user) {
+private void populateData(DashboardService.DashboardData data, User user) {
         String firstName = "";
         if (user != null && user.getFirstName() != null) {
             firstName = user.getFirstName();
@@ -613,8 +609,6 @@ public class DashboardController extends BaseController {
             Button reviewBtn = new Button("Review →");
             reviewBtn.getStyleClass().add("btn-link");
             reviewBtn.setOnAction(e -> {
-                AppContext context = appContext != null ? appContext : AppContext.getInstance();
-                context.getNavigationState().setTargetAttemptId(att.id());
                 if (appShellController != null) {
                     appShellController.showReview(att.id(), 1, ReviewFilter.ALL);
                 }

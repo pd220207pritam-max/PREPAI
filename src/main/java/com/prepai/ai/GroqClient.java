@@ -22,37 +22,16 @@ import java.util.logging.Logger;
 public class GroqClient {
 
     private static final Logger LOGGER = Logger.getLogger(GroqClient.class.getName());
-    public static final String DEFAULT_BASE_URL = "https://api.groq.com/openai/v1";
-
-    @FunctionalInterface
-    public interface Sleeper {
-        void sleep(long millis) throws InterruptedException;
-    }
+    private static final String DEFAULT_BASE_URL = "https://api.groq.com/openai/v1";
 
     private final GroqConfig config;
-    private final String baseUrl;
     private final HttpClient httpClient;
-    private final Sleeper sleeper;
 
     public GroqClient(GroqConfig config) {
-        this(config, DEFAULT_BASE_URL, null, Thread::sleep);
-    }
-
-    public GroqClient(GroqConfig config, String baseUrl) {
-        this(config, baseUrl, null, Thread::sleep);
-    }
-
-    public GroqClient(GroqConfig config, String baseUrl, HttpClient httpClient, Sleeper sleeper) {
         this.config = Objects.requireNonNull(config, "GroqConfig cannot be null");
-        this.baseUrl = (baseUrl != null && !baseUrl.isBlank()) ? baseUrl.replaceAll("/+$", "") : DEFAULT_BASE_URL;
-        this.sleeper = (sleeper != null) ? sleeper : Thread::sleep;
-        if (httpClient != null) {
-            this.httpClient = httpClient;
-        } else {
-            this.httpClient = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
-        }
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
     public String complete(AiPromptBuilder.PromptBundle prompt, int questionCount) throws AiException {
@@ -65,7 +44,7 @@ public class GroqClient {
         JsonObject payload = new JsonObject();
         payload.addProperty("model", config.getModel());
         payload.addProperty("temperature", 0.4);
-        payload.addProperty("max_tokens", questionCount * 250 + 300);
+        payload.addProperty("max_tokens", Math.min(8000, questionCount * 350 + 600));
 
         JsonObject responseFormat = new JsonObject();
         responseFormat.addProperty("type", "json_object");
@@ -86,7 +65,7 @@ public class GroqClient {
         String bodyString = payload.toString();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/chat/completions"))
+                .uri(URI.create(DEFAULT_BASE_URL + "/chat/completions"))
                 .header("Authorization", "Bearer " + config.getApiKey())
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
@@ -126,7 +105,7 @@ public class GroqClient {
                 }
                 if (attempt < maxAttempts) {
                     try {
-                        sleeper.sleep(2000);
+                        Thread.sleep(2000);
                         continue;
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
@@ -148,7 +127,7 @@ public class GroqClient {
                 int retrySec = parseRetryAfter(response);
                 if (attempt < maxAttempts && retrySec <= 10) {
                     try {
-                        sleeper.sleep(Math.max(1, retrySec) * 1000L);
+                        Thread.sleep(Math.max(1, retrySec) * 1000L);
                         continue;
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
@@ -161,7 +140,7 @@ public class GroqClient {
             if (statusCode >= 500 && statusCode < 600) {
                 if (attempt < maxAttempts) {
                     try {
-                        sleeper.sleep(2000);
+                        Thread.sleep(2000);
                         continue;
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
@@ -224,4 +203,3 @@ public class GroqClient {
         return 2;
     }
 }
-

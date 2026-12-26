@@ -7,4 +7,3 @@ INSERT INTO categories (id, name, sort_order) VALUES
 (6, 'Operating Systems', 6),
 (7, 'Computer Networks', 7),
 (8, 'Aptitude', 8);
-

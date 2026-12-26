@@ -9,7 +9,10 @@ import com.prepai.model.CategoryPerformance;
 import com.prepai.model.OverallStats;
 import com.prepai.model.ScorePoint;
 import com.prepai.model.SequencedScorePoint;
+import com.prepai.model.SkillPerformance;
 import com.prepai.model.SubjectRank;
+import com.prepai.model.TopicPerformance;
+import com.prepai.model.WeaknessReport;
 import com.prepai.util.SubjectRanking;
 
 import java.util.ArrayList;
@@ -53,6 +56,9 @@ public class AnalyticsService {
 
         Optional<SubjectRank> strongest = SubjectRanking.findStrongest(rankedSubjects);
         Optional<SubjectRank> weakest = SubjectRanking.findWeakest(rankedSubjects);
+        List<SkillPerformance> skillPerfs = analyticsDao.skillPerformance(userId);
+        List<TopicPerformance> topicPerfs = analyticsDao.topicPerformance(userId);
+        WeaknessReport weaknessReport = WeaknessAdviceService.analyzeOverall(skillPerfs, topicPerfs);
 
         return new AnalyticsData(
                 overallStats,
@@ -60,8 +66,8 @@ public class AnalyticsService {
                 allTimeAverage,
                 rankedSubjects,
                 strongest,
-                weakest
+                weakest,
+                weaknessReport
         );
     }
 }
-

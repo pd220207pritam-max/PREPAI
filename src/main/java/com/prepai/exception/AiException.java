@@ -56,4 +56,3 @@ public class AiException extends PrepAIException {
         return reason.getDefaultUserMessage();
     }
 }
-

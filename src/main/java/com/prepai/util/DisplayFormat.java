@@ -24,13 +24,9 @@ public class DisplayFormat {
     private final Clock clock;
     private final ZoneId zoneId;
 
-    public DisplayFormat() {
-        this(Clock.systemDefaultZone(), ZoneId.systemDefault());
-    }
-
-    public DisplayFormat(Clock clock, ZoneId zoneId) {
-        this.clock = clock;
-        this.zoneId = zoneId;
+    private DisplayFormat() {
+        this.clock = Clock.systemDefaultZone();
+        this.zoneId = ZoneId.systemDefault();
     }
 
     public static DisplayFormat getDefault() {
@@ -77,9 +73,7 @@ public class DisplayFormat {
         return FULL_DATE_FORMAT.format(zdt);
     }
 
-
-
-    public static String duration(int seconds) {
+public static String duration(int seconds) {
         if (seconds < 0) {
             seconds = 0;
         }

@@ -7,4 +7,3 @@ public record ReviewItem(
         boolean isCorrect
 ) {
 }
-

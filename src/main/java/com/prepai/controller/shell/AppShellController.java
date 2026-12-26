@@ -148,6 +148,7 @@ public class AppShellController extends BaseController {
             currentSettingsController = null;
         }
         if (currentMockInterviewController != null) {
+            currentMockInterviewController.deactivate();
             currentMockInterviewController = null;
         }
     }
@@ -191,7 +192,6 @@ public class AppShellController extends BaseController {
         setActiveNav(navHistory);
 
         AppContext context = appContext != null ? appContext : AppContext.getInstance();
-        context.getNavigationState().setLastAttemptId(attemptId);
 
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/quiz/quiz-results.fxml"));
@@ -215,8 +215,6 @@ public class AppShellController extends BaseController {
         setActiveNav(navHistory);
 
         AppContext context = appContext != null ? appContext : AppContext.getInstance();
-        context.getNavigationState().setTargetAttemptId(attemptId);
-        context.getNavigationState().setStartPosition(position);
 
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/quiz/answer-review.fxml"));
@@ -334,8 +332,6 @@ public class AppShellController extends BaseController {
         }
     }
 
-
-
     public void showMockInterview() {
         deactivateCurrentViews();
         setActiveNav(navMock);
@@ -346,7 +342,6 @@ public class AppShellController extends BaseController {
 
             MockInterviewController controller = loader.getController();
             controller.setNavigator(navigator);
-            controller.setAppShellController(this);
             controller.setAppContext(appContext != null ? appContext : AppContext.getInstance());
             this.currentMockInterviewController = controller;
             controller.onInit();
@@ -378,10 +373,6 @@ public class AppShellController extends BaseController {
         }
     }
 
-
-
-
-
     private void setActiveNav(Button activeButton) {
         Button[] navButtons = {navDashboard, navPractice, navHistory, navAnalytics, navMock, navSettings};
         for (Button btn : navButtons) {
@@ -407,12 +398,4 @@ public class AppShellController extends BaseController {
             contentArea.getChildren().setAll(node);
         }
     }
-
-
-
-
-
-
-
-
 }

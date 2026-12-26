@@ -9,8 +9,11 @@ public abstract class Question {
     protected final Difficulty difficulty;
     protected final String text;
     protected final String explanation;
+    protected final String topic;
+    protected final QuestionSkillType skillType;
 
-    protected Question(int id, int categoryId, Difficulty difficulty, String text, String explanation) {
+    protected Question(int id, int categoryId, Difficulty difficulty, String text, String explanation,
+                       String topic, QuestionSkillType skillType) {
         if (categoryId <= 0) {
             throw new IllegalArgumentException("Category ID must be positive");
         }
@@ -25,6 +28,8 @@ public abstract class Question {
         if (this.explanation.isEmpty()) {
             throw new IllegalArgumentException("Explanation cannot be empty");
         }
+        this.topic = (topic != null && !topic.isBlank()) ? topic.trim() : null;
+        this.skillType = (skillType != null) ? skillType : QuestionSkillType.CONCEPTUAL;
     }
 
     public int getId() {
@@ -46,5 +51,12 @@ public abstract class Question {
     public String getExplanation() {
         return explanation;
     }
-}
 
+    public String getTopic() {
+        return topic;
+    }
+
+    public QuestionSkillType getSkillType() {
+        return skillType;
+    }
+}

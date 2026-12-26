@@ -4,7 +4,6 @@ import com.prepai.model.Theme;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class ThemeSaveCoordinator {
 
@@ -26,7 +25,6 @@ public class ThemeSaveCoordinator {
     private Theme desiredTheme;
     private Theme inFlightTheme;
     private boolean saving = false;
-    private final AtomicInteger inFlightCount = new AtomicInteger(0);
 
     public ThemeSaveCoordinator(ThemeSaver themeSaver, Executor executor, ThemeSaveListener listener) {
         this.themeSaver = Objects.requireNonNull(themeSaver, "themeSaver cannot be null");
@@ -57,8 +55,6 @@ public class ThemeSaveCoordinator {
         final int targetUserId = this.userId;
         final Theme targetTheme = this.inFlightTheme;
 
-        inFlightCount.incrementAndGet();
-
         executor.execute(() -> {
             try {
                 themeSaver.save(targetUserId, targetTheme);
@@ -70,7 +66,6 @@ public class ThemeSaveCoordinator {
     }
 
     private synchronized void onSaveCompleted(int targetUserId, Theme targetTheme, Throwable error) {
-        inFlightCount.decrementAndGet();
         this.inFlightTheme = null;
 
         if (error != null) {
@@ -94,15 +89,4 @@ public class ThemeSaveCoordinator {
             this.saving = false;
         }
     }
-
-    public synchronized boolean isSaving() {
-        return saving;
-    }
-
-
-
-    public synchronized Theme getDesiredTheme() {
-        return desiredTheme;
-    }
 }
-

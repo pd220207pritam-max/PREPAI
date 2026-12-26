@@ -32,8 +32,7 @@ import java.util.List;
 
 public class AnswerReviewController extends BaseController {
 
-
-    @FXML
+@FXML
     private VBox reviewRootNode;
     @FXML
     private VBox loadingPane;
@@ -172,9 +171,7 @@ public class AnswerReviewController extends BaseController {
         asyncLoader.load(() -> context.getAttemptService().loadReview(userId, attemptId), this::populateData);
     }
 
-
-
-    private void populateData(ReviewData data) {
+private void populateData(ReviewData data) {
         this.currentData = data;
         if (data == null) {
             return;

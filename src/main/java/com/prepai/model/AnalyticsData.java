@@ -10,7 +10,7 @@ public record AnalyticsData(
         OptionalDouble allTimeAverage,
         List<SubjectRank> rankedSubjects,
         Optional<SubjectRank> strongest,
-        Optional<SubjectRank> weakest
+        Optional<SubjectRank> weakest,
+        WeaknessReport weaknessReport
 ) {
 }
-

@@ -3,10 +3,7 @@ package com.prepai.model;
 public class NavigationState {
 
     private QuizSetup pendingQuizSetup;
-    private Integer targetAttemptId;
-    private Integer lastAttemptId;
-    private Integer startPosition;
-    private String targetSection;
+    private QuizSetup pendingAiQuizSetup;
 
     public NavigationState() {
     }
@@ -19,47 +16,16 @@ public class NavigationState {
         this.pendingQuizSetup = pendingQuizSetup;
     }
 
-    public Integer getTargetAttemptId() {
-        return targetAttemptId;
+    public QuizSetup getPendingAiQuizSetup() {
+        return pendingAiQuizSetup;
     }
 
-    public void setTargetAttemptId(Integer targetAttemptId) {
-        this.targetAttemptId = targetAttemptId;
-    }
-
-    public Integer getLastAttemptId() {
-        return lastAttemptId;
-    }
-
-    public void setLastAttemptId(Integer lastAttemptId) {
-        this.lastAttemptId = lastAttemptId;
-    }
-
-    public Integer getStartPosition() {
-        return startPosition;
-    }
-
-    public void setStartPosition(Integer startPosition) {
-        this.startPosition = startPosition;
-    }
-
-    public String getTargetSection() {
-        return targetSection;
-    }
-
-    public void setTargetSection(String targetSection) {
-        this.targetSection = targetSection;
-    }
-
-    public void clear() {
-        reset();
+    public void setPendingAiQuizSetup(QuizSetup pendingAiQuizSetup) {
+        this.pendingAiQuizSetup = pendingAiQuizSetup;
     }
 
     public void reset() {
         this.pendingQuizSetup = null;
-        this.targetAttemptId = null;
-        this.lastAttemptId = null;
-        this.startPosition = null;
-        this.targetSection = null;
+        this.pendingAiQuizSetup = null;
     }
 }

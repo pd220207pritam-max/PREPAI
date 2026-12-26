@@ -202,6 +202,48 @@
                                 </VBox>
                             </children>
                         </VBox>
+
+                        <HBox fx:id="weaknessDetailsBox" spacing="24.0" alignment="TOP_LEFT" visible="false" managed="false">
+                            <children>
+                                <VBox styleClass="card" spacing="16.0" minWidth="380.0" prefWidth="440.0" HBox.hgrow="NEVER">
+                                    <children>
+                                        <VBox spacing="2.0">
+                                            <children>
+                                                <Label text="Skill profile" styleClass="headline-md"/>
+                                                <Label fx:id="skillProfileSub" text="BY QUESTION TYPE" styleClass="label-mono-sm, text-muted"/>
+                                            </children>
+                                        </VBox>
+                                        <VBox fx:id="skillListContainer" spacing="14.0"/>
+                                    </children>
+                                </VBox>
+
+                                <VBox styleClass="card" spacing="16.0" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <VBox spacing="2.0">
+                                            <children>
+                                                <Label text="Weakest topics" styleClass="headline-md"/>
+                                                <Label fx:id="weakTopicsSub" text="LOWEST ACCURACY FIRST" styleClass="label-mono-sm, text-muted"/>
+                                            </children>
+                                        </VBox>
+                                        <VBox fx:id="weakTopicsListContainer" spacing="12.0"/>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+
+                        <VBox fx:id="analyticsAdviceCard" styleClass="callout-card" spacing="12.0" visible="false" managed="false">
+                            <children>
+                                <HBox spacing="12.0" alignment="CENTER_LEFT">
+                                    <children>
+                                        <Label fx:id="analyticsAdviceTagLabel" text="STUDY ADVICE" styleClass="pill-tag, tag-needs-work"/>
+                                        <Label fx:id="analyticsAdviceStatusLabel" text="Based on your topics and skill areas" styleClass="label-mono-sm, text-muted"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Button fx:id="getAiAdviceBtn" text="Get AI study advice →" styleClass="btn-outline" onAction="#onGetAiAdviceClick"/>
+                                    </children>
+                                </HBox>
+                                <Label fx:id="analyticsAdviceLabel" styleClass="body-md" wrapText="true"/>
+                            </children>
+                        </VBox>
                     </children>
                 </VBox>
             </children>

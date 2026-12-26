@@ -5,10 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
+import com.prepai.config.SubjectTopicCatalog;
 import com.prepai.exception.AiException;
 import com.prepai.model.AnswerOption;
 import com.prepai.model.Difficulty;
 import com.prepai.model.McqQuestion;
+import com.prepai.model.QuestionSkillType;
+import com.prepai.util.QuestionClassifier;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +37,9 @@ public final class AiQuestionParser {
             String question,
             List<String> options,
             int correctIndex,
-            String explanation
+            String explanation,
+            String topic,
+            QuestionSkillType skillType
     ) {
     }
 
@@ -60,8 +65,8 @@ public final class AiQuestionParser {
         return text.trim();
     }
 
-    public static List<McqQuestion> parse(int subjectId, Difficulty difficulty, String rawResponse, Random random)
-            throws AiException {
+    public static List<McqQuestion> parse(int subjectId, Difficulty difficulty, String topicHint,
+                                          String rawResponse, Random random) throws AiException {
         Objects.requireNonNull(difficulty, "Difficulty cannot be null");
         Random rnd = (random != null) ? random : new Random();
 
@@ -167,7 +172,18 @@ public final class AiQuestionParser {
             }
 
             seenQuestions.add(normalizedQuestion);
-            validItems.add(new RawParsedItem(questionText, options, correctIndex, explanation));
+
+            String rawTopic = item.has("topic") && item.get("topic").isJsonPrimitive()
+                    ? item.get("topic").getAsString()
+                    : null;
+            String resolvedTopic = resolveTopic(subjectId, rawTopic, topicHint, questionText, explanation);
+
+            String rawSkill = item.has("skillType") && item.get("skillType").isJsonPrimitive()
+                    ? item.get("skillType").getAsString()
+                    : null;
+            QuestionSkillType resolvedSkill = resolveSkillType(subjectId, rawSkill, questionText, explanation);
+
+            validItems.add(new RawParsedItem(questionText, options, correctIndex, explanation, resolvedTopic, resolvedSkill));
         }
 
         if (validItems.size() < MIN_VALID_QUESTIONS) {
@@ -196,11 +212,58 @@ public final class AiQuestionParser {
                     shuffled.get(2),
                     shuffled.get(3),
                     correctOption,
-                    item.explanation
+                    item.explanation,
+                    item.topic,
+                    item.skillType
             ));
         }
 
         return result;
     }
-}
 
+    private static String resolveTopic(int subjectId, String rawTopic, String topicHint,
+                                       String questionText, String explanation) {
+        String candidate = AiPromptBuilder.sanitizeTopic(rawTopic);
+        if (candidate != null) {
+            if (candidate.length() > 80) {
+                candidate = candidate.substring(0, 80).trim();
+            }
+            for (String catalogTopic : SubjectTopicCatalog.getTopics(subjectId)) {
+                if (catalogTopic.equalsIgnoreCase(candidate)) {
+                    return catalogTopic;
+                }
+            }
+            return candidate;
+        }
+        String classified = QuestionClassifier.classifyTopic(subjectId, questionText, explanation);
+        if (!"Core Concepts".equals(classified)) {
+            return classified;
+        }
+        String cleanHint = AiPromptBuilder.sanitizeTopic(topicHint);
+        return (cleanHint != null) ? cleanHint : classified;
+    }
+
+    private static QuestionSkillType resolveSkillType(int subjectId, String rawSkill,
+                                                      String questionText, String explanation) {
+        if (rawSkill != null && !rawSkill.isBlank()) {
+            String normalized = rawSkill.trim().toUpperCase(java.util.Locale.ENGLISH)
+                    .replace('-', '_')
+                    .replace(' ', '_');
+            switch (normalized) {
+                case "CALCULATION", "NUMERIC", "NUMERICAL", "MATH", "QUANTITATIVE" -> {
+                    return QuestionSkillType.CALCULATION;
+                }
+                case "CODE_OUTPUT", "CODE", "CODING", "SYNTAX", "SQL" -> {
+                    return QuestionSkillType.CODE_OUTPUT;
+                }
+                case "PROBLEM_SOLVING", "REASONING", "LOGICAL", "DEBUGGING", "SCENARIO", "ANALYTICAL" -> {
+                    return QuestionSkillType.PROBLEM_SOLVING;
+                }
+                case "CONCEPTUAL", "THEORY" -> {
+                    return QuestionSkillType.CONCEPTUAL;
+                }
+            }
+        }
+        return QuestionClassifier.classifySkillType(subjectId, questionText, explanation);
+    }
+}

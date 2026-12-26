@@ -37,4 +37,3 @@ public class SettingsService {
         return userPreferenceDao.getTheme(userId).map(Theme::fromString).orElse(Theme.LIGHT);
     }
 }
-

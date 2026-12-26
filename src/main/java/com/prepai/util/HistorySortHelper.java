@@ -15,4 +15,3 @@ public final class HistorySortHelper {
         return SortDirection.DESC;
     }
 }
-

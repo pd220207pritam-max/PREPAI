@@ -5,6 +5,8 @@ import com.prepai.model.AttemptSummary;
 import com.prepai.model.CategoryPerformance;
 import com.prepai.model.OverallStats;
 import com.prepai.model.ScorePoint;
+import com.prepai.model.SkillPerformance;
+import com.prepai.model.TopicPerformance;
 
 import java.util.List;
 import java.util.OptionalDouble;
@@ -24,5 +26,8 @@ public interface AnalyticsDao {
     int questionsAnsweredSince(int userId, String sinceIsoUtc) throws DatabaseException;
 
     List<AttemptSummary> recentAttempts(int userId, int limit) throws DatabaseException;
-}
 
+    List<SkillPerformance> skillPerformance(int userId) throws DatabaseException;
+
+    List<TopicPerformance> topicPerformance(int userId) throws DatabaseException;
+}

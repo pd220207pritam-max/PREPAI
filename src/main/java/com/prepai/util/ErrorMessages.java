@@ -32,4 +32,3 @@ public final class ErrorMessages {
         return Messages.GENERIC_ERROR;
     }
 }
-

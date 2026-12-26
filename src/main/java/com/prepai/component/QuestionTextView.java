@@ -137,4 +137,3 @@ public class QuestionTextView extends VBox {
         return result;
     }
 }
-

@@ -8,7 +8,7 @@ public record ResultData(
         int timeLimitSeconds,
         int notAnsweredCount,
         List<PositionResult> questionStatuses,
-        OptionalDouble priorAverage
+        OptionalDouble priorAverage,
+        WeaknessReport weaknessReport
 ) {
 }
-

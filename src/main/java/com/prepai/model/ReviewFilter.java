@@ -5,4 +5,3 @@ public enum ReviewFilter {
     INCORRECT,
     CORRECT
 }
-

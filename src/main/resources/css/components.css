@@ -248,15 +248,6 @@
     -fx-border-color: -color-vermilion;
 }
 
-.sidebar-badge {
-    -fx-background-color: -color-sidebar-border;
-    -fx-text-fill: -color-sidebar-muted;
-    -fx-font-family: -font-mono;
-    -fx-font-size: 11px;
-    -fx-padding: 2px 6px;
-    -fx-background-radius: 8px;
-}
-
 .sidebar-user-block {
     -fx-border-color: -color-sidebar-border transparent transparent transparent;
     -fx-border-width: 1px 0 0 0;
@@ -467,14 +458,6 @@
 .subject-progress-ink {
     -fx-background-color: -color-text-primary;
     -fx-background-radius: 2px;
-}
-
-.mock-interview-tile {
-    -fx-border-style: dashed;
-    -fx-border-color: -color-card-border;
-    -fx-border-width: 1px;
-    -fx-background-color: -color-card-bg;
-    -fx-opacity: 0.85;
 }
 
 .hairline-row {
@@ -1385,40 +1368,6 @@
     -fx-text-fill: -color-vermilion-text;
 }
 
-.mock-card {
-    -fx-background-color: -color-card-bg;
-    -fx-border-color: -color-card-border;
-    -fx-border-style: dashed;
-    -fx-border-width: 1.5px;
-    -fx-border-radius: 6px;
-    -fx-background-radius: 6px;
-    -fx-padding: 16px;
-}
-
-.mock-planned-badge {
-    -fx-border-color: -color-text-muted;
-    -fx-border-width: 1px;
-    -fx-border-radius: 3px;
-    -fx-background-radius: 3px;
-    -fx-padding: 2px 6px;
-    -fx-font-family: -font-mono;
-    -fx-font-size: 10px;
-    -fx-text-fill: -color-text-muted;
-}
-
-.tag-planned-vermilion {
-    -fx-border-color: -color-vermilion;
-    -fx-border-width: 1px;
-    -fx-border-radius: 3px;
-    -fx-background-radius: 3px;
-    -fx-background-color: -color-card-bg;
-    -fx-text-fill: -color-vermilion;
-    -fx-font-family: -font-mono;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-padding: 3px 8px;
-}
-
 .icon-check-vermilion {
     -fx-fill: -color-vermilion;
 }
@@ -1444,4 +1393,3 @@
     -fx-border-color: -color-focus-ring;
     -fx-border-width: 2px;
 }
-

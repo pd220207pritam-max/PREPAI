@@ -7,10 +7,11 @@ public record QuizSetup(
         Set<Integer> categoryIds,
         Difficulty difficulty,
         int questionCount,
-        String topic
+        String topic,
+        boolean aiMode
 ) {
     public QuizSetup(Set<Integer> categoryIds, Difficulty difficulty, int questionCount) {
-        this(categoryIds, difficulty, questionCount, null);
+        this(categoryIds, difficulty, questionCount, null, false);
     }
 
     public QuizSetup {

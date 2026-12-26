@@ -23,7 +23,9 @@ CREATE TABLE IF NOT EXISTS questions (
     option_d TEXT NOT NULL,
     correct_option TEXT NOT NULL CHECK (correct_option IN ('A', 'B', 'C', 'D')),
     explanation TEXT NOT NULL,
-    source TEXT NOT NULL DEFAULT 'BANK' CHECK (source IN ('BANK', 'AI'))
+    source TEXT NOT NULL DEFAULT 'BANK' CHECK (source IN ('BANK', 'AI')),
+    topic TEXT NULL,
+    skill_type TEXT NOT NULL DEFAULT 'CONCEPTUAL' CHECK (skill_type IN ('CALCULATION', 'CONCEPTUAL', 'CODE_OUTPUT', 'PROBLEM_SOLVING'))
 );
 
 CREATE TABLE IF NOT EXISTS quiz_attempts (
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     auto_submitted INTEGER NOT NULL CHECK (auto_submitted IN (0, 1)),
     submitted_at TEXT NOT NULL,
     topic TEXT NULL,
+    ai_advice TEXT NULL,
     CHECK (correct_count + wrong_count + unanswered_count = question_count)
 );
 
@@ -65,7 +68,7 @@ CREATE TABLE IF NOT EXISTS user_preferences (
 );
 
 CREATE INDEX IF NOT EXISTS idx_questions_category_difficulty ON questions(category_id, difficulty);
+CREATE INDEX IF NOT EXISTS idx_questions_category_skill ON questions(category_id, skill_type);
 CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user_submitted ON quiz_attempts(user_id, submitted_at);
 CREATE INDEX IF NOT EXISTS idx_attempt_answers_attempt_id ON attempt_answers(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_attempt_answers_question_id ON attempt_answers(question_id);
-

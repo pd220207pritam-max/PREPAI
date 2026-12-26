@@ -12,8 +12,9 @@ public class McqQuestion extends Question {
 
     public McqQuestion(int id, int categoryId, Difficulty difficulty, String text,
                        String optionA, String optionB, String optionC, String optionD,
-                       AnswerOption correctOption, String explanation) {
-        super(id, categoryId, difficulty, text, explanation);
+                       AnswerOption correctOption, String explanation,
+                       String topic, QuestionSkillType skillType) {
+        super(id, categoryId, difficulty, text, explanation, topic, skillType);
         this.optionA = Objects.requireNonNull(optionA, "Option A cannot be null").trim();
         this.optionB = Objects.requireNonNull(optionB, "Option B cannot be null").trim();
         this.optionC = Objects.requireNonNull(optionC, "Option C cannot be null").trim();
@@ -58,4 +59,3 @@ public class McqQuestion extends Question {
         };
     }
 }
-

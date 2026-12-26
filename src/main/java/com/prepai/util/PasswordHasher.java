@@ -22,14 +22,7 @@ public class PasswordHasher {
     private final SecureRandom secureRandom;
 
     public PasswordHasher() {
-        this(AppConfig.PBKDF2_ITERATIONS);
-    }
-
-    public PasswordHasher(int iterations) {
-        if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
-            throw new IllegalArgumentException("Iterations must be between " + MIN_ITERATIONS + " and " + MAX_ITERATIONS);
-        }
-        this.iterations = iterations;
+        this.iterations = AppConfig.PBKDF2_ITERATIONS;
         this.secureRandom = new SecureRandom();
     }
 
@@ -86,4 +79,3 @@ public class PasswordHasher {
         }
     }
 }
-

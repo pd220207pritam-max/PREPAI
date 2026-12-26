@@ -10,4 +10,3 @@ public interface UserPreferenceDao {
 
     void saveTheme(int userId, String theme) throws DatabaseException;
 }
-

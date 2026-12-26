@@ -488,4 +488,3 @@ public class CreateAccountController extends BaseController {
         clearAuthMessage();
     }
 }
-

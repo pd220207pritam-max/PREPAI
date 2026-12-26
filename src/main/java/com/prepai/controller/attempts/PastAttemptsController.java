@@ -242,9 +242,7 @@ public class PastAttemptsController extends BaseController {
         asyncLoader.load(() -> context.getAttemptService().loadHistory(userId, query), this::populateData);
     }
 
-
-
-    private void populateData(HistoryPage page) {
+private void populateData(HistoryPage page) {
         if (page == null) {
             return;
         }

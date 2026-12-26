@@ -23,14 +23,7 @@ import java.util.Set;
 
 public class QuizService {
 
-    public record PreparedQuiz(
-            QuizSession session,
-            int requestedCount,
-            int actualCount
-    ) {
-        public boolean hasShortfall() {
-            return actualCount < requestedCount;
-        }
+    public record PreparedQuiz(QuizSession session) {
     }
 
     public record AttemptSubmission(
@@ -42,16 +35,11 @@ public class QuizService {
 
     private final QuestionDao questionDao;
     private final QuizAttemptDao quizAttemptDao;
-    private final Random random;
+    private final Random random = new Random();
 
     public QuizService(QuestionDao questionDao, QuizAttemptDao quizAttemptDao) {
-        this(questionDao, quizAttemptDao, new Random());
-    }
-
-    public QuizService(QuestionDao questionDao, QuizAttemptDao quizAttemptDao, Random random) {
         this.questionDao = Objects.requireNonNull(questionDao, "QuestionDao cannot be null");
         this.quizAttemptDao = Objects.requireNonNull(quizAttemptDao, "QuizAttemptDao cannot be null");
-        this.random = Objects.requireNonNull(random, "Random cannot be null");
     }
 
     public PreparedQuiz prepare(QuizSetup setup) throws QuizException, DatabaseException {
@@ -87,7 +75,7 @@ public class QuizService {
         int timeLimitSeconds = actualCount * AppConfig.getSecondsPerQuestion();
         QuizSession session = new QuizSession(chosen, setup, timeLimitSeconds);
 
-        return new PreparedQuiz(session, requestedCount, actualCount);
+        return new PreparedQuiz(session);
     }
 
     public AttemptSubmission buildAttempt(QuizSession session, Map<Integer, AnswerOption> answersSnapshot,
@@ -107,7 +95,7 @@ public class QuizService {
 
             AnswerOption selected = answers.get(pos);
             boolean isCorrect = selected != null && selected == q.getCorrectOption();
-            attemptAnswers.add(new AttemptAnswer(0, 0, q.getId(), pos, selected, isCorrect));
+            attemptAnswers.add(new AttemptAnswer(q.getId(), pos, selected, isCorrect));
         }
 
         ScoreCalculator.ScoreResult score = ScoreCalculator.calculate(questions.size(), attemptAnswers);
@@ -144,4 +132,3 @@ public class QuizService {
         );
     }
 }
-

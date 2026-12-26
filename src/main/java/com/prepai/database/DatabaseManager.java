@@ -1,6 +1,8 @@
 package com.prepai.database;
 
 import com.prepai.exception.DatabaseException;
+import com.prepai.model.QuestionSkillType;
+import com.prepai.util.QuestionClassifier;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -10,6 +12,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -84,10 +87,6 @@ public class DatabaseManager {
         }
     }
 
-    public String getDbPath() {
-        return dbPath;
-    }
-
     public Connection getConnection() throws SQLException {
         Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
         try (Statement stmt = conn.createStatement()) {
@@ -119,14 +118,28 @@ public class DatabaseManager {
                         }
                     }
 
+                    backfillQuestionMetadata(conn);
+
                     try (Statement stmt = conn.createStatement()) {
-                        stmt.execute("PRAGMA user_version = 2;");
+                        stmt.execute("PRAGMA user_version = 3;");
                     }
-                } else if (currentVersion == 1) {
-                    try (Statement stmt = conn.createStatement()) {
-                        stmt.execute("ALTER TABLE questions ADD COLUMN source TEXT NOT NULL DEFAULT 'BANK' CHECK (source IN ('BANK', 'AI'));");
-                        stmt.execute("ALTER TABLE quiz_attempts ADD COLUMN topic TEXT NULL;");
-                        stmt.execute("PRAGMA user_version = 2;");
+                } else {
+                    if (currentVersion < 2) {
+                        try (Statement stmt = conn.createStatement()) {
+                            stmt.execute("ALTER TABLE questions ADD COLUMN source TEXT NOT NULL DEFAULT 'BANK' CHECK (source IN ('BANK', 'AI'));");
+                            stmt.execute("ALTER TABLE quiz_attempts ADD COLUMN topic TEXT NULL;");
+                            stmt.execute("PRAGMA user_version = 2;");
+                        }
+                    }
+                    if (currentVersion < 3) {
+                        try (Statement stmt = conn.createStatement()) {
+                            stmt.execute("ALTER TABLE questions ADD COLUMN topic TEXT NULL;");
+                            stmt.execute("ALTER TABLE questions ADD COLUMN skill_type TEXT NOT NULL DEFAULT 'CONCEPTUAL' CHECK (skill_type IN ('CALCULATION', 'CONCEPTUAL', 'CODE_OUTPUT', 'PROBLEM_SOLVING'));");
+                            stmt.execute("ALTER TABLE quiz_attempts ADD COLUMN ai_advice TEXT NULL;");
+                            stmt.execute("CREATE INDEX IF NOT EXISTS idx_questions_category_skill ON questions(category_id, skill_type);");
+                            stmt.execute("PRAGMA user_version = 3;");
+                        }
+                        backfillQuestionMetadata(conn);
                     }
                 }
 
@@ -148,19 +161,6 @@ public class DatabaseManager {
         }
     }
 
-    public int getUserVersion() throws DatabaseException {
-        try (Connection conn = getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("PRAGMA user_version;")) {
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
-            return 0;
-        } catch (SQLException e) {
-            throw new DatabaseException("Failed to read user_version", e);
-        }
-    }
-
     public int getQuestionCount() throws DatabaseException {
         try (Connection conn = getConnection()) {
             return countBankQuestions(conn);
@@ -174,6 +174,39 @@ public class DatabaseManager {
             return countRows(conn, "categories");
         } catch (SQLException e) {
             throw new DatabaseException("Failed to count categories", e);
+        }
+    }
+
+    private void backfillQuestionMetadata(Connection conn) throws SQLException {
+        String selectSql = "SELECT id, category_id, question_text, explanation, topic FROM questions WHERE topic IS NULL OR TRIM(topic) = ''";
+        String updateSql = "UPDATE questions SET topic = ?, skill_type = ? WHERE id = ?";
+
+        List<Object[]> updates = new ArrayList<>();
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(selectSql)) {
+            while (rs.next()) {
+                int id = rs.getInt("id");
+                int categoryId = rs.getInt("category_id");
+                String qText = rs.getString("question_text");
+                String explanation = rs.getString("explanation");
+                String topic = QuestionClassifier.classifyTopic(categoryId, qText, explanation);
+                QuestionSkillType skillType = QuestionClassifier.classifySkillType(categoryId, qText, explanation);
+                updates.add(new Object[]{topic, skillType.name(), id});
+            }
+        }
+
+        if (updates.isEmpty()) {
+            return;
+        }
+
+        try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+            for (Object[] row : updates) {
+                ps.setString(1, (String) row[0]);
+                ps.setString(2, (String) row[1]);
+                ps.setInt(3, (Integer) row[2]);
+                ps.addBatch();
+            }
+            ps.executeBatch();
         }
     }
 
@@ -264,4 +297,3 @@ public class DatabaseManager {
         return statements;
     }
 }
-

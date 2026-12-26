@@ -1,7 +1,6 @@
 package com.prepai.model;
 
 import java.util.Objects;
-import java.util.Optional;
 
 public class QuizAttempt {
 
@@ -18,14 +17,6 @@ public class QuizAttempt {
     private final boolean autoSubmitted;
     private final String submittedAt;
     private final String topic;
-
-    public QuizAttempt(int id, int userId, Difficulty difficulty, int questionCount,
-                       int timeLimitSeconds, int timeTakenSeconds, int correctCount,
-                       int wrongCount, int unansweredCount, double scorePercent,
-                       boolean autoSubmitted, String submittedAt) {
-        this(id, userId, difficulty, questionCount, timeLimitSeconds, timeTakenSeconds,
-                correctCount, wrongCount, unansweredCount, scorePercent, autoSubmitted, submittedAt, null);
-    }
 
     public QuizAttempt(int id, int userId, Difficulty difficulty, int questionCount,
                        int timeLimitSeconds, int timeTakenSeconds, int correctCount,
@@ -99,9 +90,5 @@ public class QuizAttempt {
 
     public String getTopic() {
         return topic;
-    }
-
-    public Optional<String> getOptionalTopic() {
-        return Optional.ofNullable(topic);
     }
 }

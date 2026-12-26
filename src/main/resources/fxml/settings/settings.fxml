@@ -3,7 +3,9 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -26,8 +28,9 @@
         <VBox fx:id="anchorNavBox" spacing="4.0" prefWidth="180.0" minWidth="180.0" maxWidth="180.0">
             <Button fx:id="navProfileBtn" text="01. PROFILE" styleClass="settings-anchor-item, active" maxWidth="Infinity" onAction="#onAnchorProfileClick"/>
             <Button fx:id="navAppearanceBtn" text="02. APPEARANCE" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorAppearanceClick"/>
-            <Button fx:id="navAboutBtn" text="03. ABOUT" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorAboutClick"/>
-            <Button fx:id="navSessionBtn" text="04. SESSION" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorSessionClick"/>
+            <Button fx:id="navAiApiBtn" text="03. AI &amp; API" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorAiApiClick"/>
+            <Button fx:id="navAboutBtn" text="04. ABOUT" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorAboutClick"/>
+            <Button fx:id="navSessionBtn" text="05. SESSION" styleClass="settings-anchor-item" maxWidth="Infinity" onAction="#onAnchorSessionClick"/>
         </VBox>
 
         <ScrollPane fx:id="settingsScrollPane" styleClass="settings-scroll" fitToWidth="true" HBox.hgrow="ALWAYS">
@@ -160,6 +163,34 @@
                             </HBox>
 
                             <Label fx:id="themeHelperLabel" text="Applies immediately and is saved to your account." styleClass="body-xs, text-muted"/>
+                        </VBox>
+                    </VBox>
+
+                    <Region styleClass="hairline-h"/>
+
+                    <VBox fx:id="aiApiSection" spacing="16.0">
+                        <Label fx:id="aiApiHeaderLabel" text="AI &amp; Groq API" styleClass="headline-md"/>
+                        <VBox styleClass="settings-section-card" spacing="14.0">
+                            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                <Label text="Key Status" styleClass="label-mono-sm, text-muted"/>
+                                <Label fx:id="aiStatusValueLabel" text="Not configured" styleClass="label-mono-sm"/>
+                            </HBox>
+                            <Region styleClass="hairline-h"/>
+                            <VBox spacing="6.0">
+                                <Label text="Groq API key" styleClass="input-label"/>
+                                <PasswordField fx:id="groqApiKeyField" promptText="Enter Groq API key (gsk_...)" maxWidth="460.0"/>
+                            </VBox>
+                            <VBox spacing="6.0">
+                                <Label text="Model" styleClass="input-label"/>
+                                <TextField fx:id="groqModelField" promptText="openai/gpt-oss-120b" maxWidth="460.0"/>
+                            </VBox>
+                            <HBox alignment="CENTER_LEFT" spacing="14.0">
+                                <Button fx:id="saveAiConfigButton" text="Save AI settings" styleClass="btn-primary" onAction="#onSaveAiConfigClick"/>
+                                <Label fx:id="aiSaveStatusLabel" text="" styleClass="body-sm" visible="false" managed="false"/>
+                            </HBox>
+                            <Label fx:id="aiConfigHelperLabel"
+                                   text="Saved locally in config/groq.properties and applied immediately to AI Quiz and study coaching."
+                                   styleClass="body-xs, text-muted" wrapText="true"/>
                         </VBox>
                     </VBox>
 

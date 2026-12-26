@@ -9,6 +9,7 @@ import com.prepai.model.AttemptSort;
 import com.prepai.model.AttemptSummary;
 import com.prepai.model.Difficulty;
 import com.prepai.model.McqQuestion;
+import com.prepai.model.QuestionSkillType;
 import com.prepai.model.QuizAttempt;
 import com.prepai.model.ReviewItem;
 import com.prepai.model.SortDirection;
@@ -266,7 +267,8 @@ public class SqliteQuizAttemptDao implements QuizAttemptDao {
     public List<ReviewItem> findReviewItems(int attemptId) throws DatabaseException {
         String sql = "SELECT aa.position, aa.selected_option, aa.is_correct, "
                 + "q.id AS q_id, q.category_id, q.difficulty, q.question_text, "
-                + "q.option_a, q.option_b, q.option_c, q.option_d, q.correct_option, q.explanation "
+                + "q.option_a, q.option_b, q.option_c, q.option_d, q.correct_option, q.explanation, "
+                + "q.topic, q.skill_type "
                 + "FROM attempt_answers aa "
                 + "JOIN questions q ON aa.question_id = q.id "
                 + "WHERE aa.attempt_id = ? "
@@ -288,7 +290,9 @@ public class SqliteQuizAttemptDao implements QuizAttemptDao {
                             rs.getString("option_c"),
                             rs.getString("option_d"),
                             AnswerOption.fromString(rs.getString("correct_option")),
-                            rs.getString("explanation")
+                            rs.getString("explanation"),
+                            rs.getString("topic"),
+                            QuestionSkillType.fromString(rs.getString("skill_type"))
                     );
 
                     String selOptStr = rs.getString("selected_option");
@@ -356,5 +360,65 @@ public class SqliteQuizAttemptDao implements QuizAttemptDao {
         }
         return names;
     }
-}
 
+    @Override
+    public Optional<String> findAdvice(int attemptId) throws DatabaseException {
+        String sql = "SELECT ai_advice FROM quiz_attempts WHERE id = ?";
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, attemptId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String advice = rs.getString("ai_advice");
+                    if (advice != null && !advice.isBlank()) {
+                        return Optional.of(advice);
+                    }
+                }
+            }
+            return Optional.empty();
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error loading advice for attempt " + attemptId, e);
+            throw new DatabaseException("Database error loading advice", e);
+        }
+    }
+
+    @Override
+    public void saveAdvice(int attemptId, String advice) throws DatabaseException {
+        String sql = "UPDATE quiz_attempts SET ai_advice = ? WHERE id = ?";
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (advice != null && !advice.isBlank()) {
+                ps.setString(1, advice.trim());
+            } else {
+                ps.setNull(1, java.sql.Types.VARCHAR);
+            }
+            ps.setInt(2, attemptId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error saving advice for attempt " + attemptId, e);
+            throw new DatabaseException("Database error saving advice", e);
+        }
+    }
+
+    @Override
+    public boolean isAiAttempt(int attemptId) throws DatabaseException {
+        String sql = "SELECT CASE WHEN EXISTS ("
+                + "SELECT 1 FROM attempt_answers aa "
+                + "JOIN questions q ON aa.question_id = q.id "
+                + "WHERE aa.attempt_id = ? AND q.source = 'AI'"
+                + ") THEN 1 ELSE 0 END";
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, attemptId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) == 1;
+                }
+            }
+            return false;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error checking AI attempt flag for attempt " + attemptId, e);
+            throw new DatabaseException("Database error checking AI attempt flag", e);
+        }
+    }
+}

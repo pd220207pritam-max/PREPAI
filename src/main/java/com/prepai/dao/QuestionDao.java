@@ -12,14 +12,8 @@ public interface QuestionDao {
     List<McqQuestion> findByCategoriesAndDifficulty(Set<Integer> categoryIds, Difficulty difficulty)
             throws DatabaseException;
 
-    int countAvailable(Set<Integer> categoryIds, Difficulty difficulty) throws DatabaseException;
+    List<McqQuestion> insertAiQuestions(int subjectId, Difficulty difficulty, List<McqQuestion> questions)
+            throws DatabaseException;
 
-    default List<McqQuestion> insertAiQuestions(int subjectId, Difficulty difficulty, List<McqQuestion> questions)
-            throws DatabaseException {
-        return List.of();
-    }
-
-    default int deleteUnreferencedAiQuestions() throws DatabaseException {
-        return 0;
-    }
+    int deleteUnreferencedAiQuestions() throws DatabaseException;
 }

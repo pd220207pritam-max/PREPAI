@@ -31,10 +31,6 @@ public class ScreenNavigator {
             this.authRequired = authRequired;
         }
 
-        public String getFxmlPath() {
-            return fxmlPath;
-        }
-
         public boolean isAuthRequired() {
             return authRequired;
         }
@@ -45,16 +41,8 @@ public class ScreenNavigator {
     private AppShellController appShellController;
 
     public ScreenNavigator(Scene mainScene) {
-        this(mainScene, AppContext.getInstance());
-    }
-
-    public ScreenNavigator(Scene mainScene, AppContext appContext) {
         this.mainScene = mainScene;
-        this.appContext = appContext;
-    }
-
-    public void setAppShellController(AppShellController appShellController) {
-        this.appShellController = appShellController;
+        this.appContext = AppContext.getInstance();
     }
 
     public void showFullScreen(Screen screen) {
@@ -65,7 +53,7 @@ public class ScreenNavigator {
         }
 
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(screen.getFxmlPath()));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(screen.fxmlPath));
             Parent root = loader.load();
 
             Object controller = loader.getController();
@@ -79,7 +67,7 @@ public class ScreenNavigator {
             ThemeManager.setTheme(mainScene, ThemeManager.getCurrentTheme());
             LOGGER.info("Switched to full screen: " + screen);
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load full screen: " + screen.getFxmlPath(), e);
+            LOGGER.log(Level.SEVERE, "Failed to load full screen: " + screen.fxmlPath, e);
         }
     }
 
@@ -91,7 +79,7 @@ public class ScreenNavigator {
         }
 
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(Screen.APP_SHELL.getFxmlPath()));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(Screen.APP_SHELL.fxmlPath));
             Parent root = loader.load();
 
             AppShellController shell = loader.getController();
@@ -116,7 +104,7 @@ public class ScreenNavigator {
         }
 
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(Screen.ACTIVE_QUIZ.getFxmlPath()));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(Screen.ACTIVE_QUIZ.fxmlPath));
             Parent root = loader.load();
 
             ActiveQuizController quizController = loader.getController();
@@ -133,7 +121,7 @@ public class ScreenNavigator {
         }
     }
 
-    public boolean isAuthorized(Screen screen) {
+    private boolean isAuthorized(Screen screen) {
         boolean loggedIn = appContext != null && appContext.getSessionManager() != null && appContext.getSessionManager().isLoggedIn();
         return AccessPolicy.canOpen(screen, loggedIn);
     }
@@ -141,8 +129,6 @@ public class ScreenNavigator {
     public Scene getMainScene() {
         return mainScene;
     }
-
-
 
     public AppShellController getAppShellController() {
         return appShellController;

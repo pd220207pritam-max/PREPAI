@@ -143,4 +143,3 @@ public final class SubjectRanking {
         return Optional.empty();
     }
 }
-

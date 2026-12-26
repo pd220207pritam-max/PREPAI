@@ -60,18 +60,6 @@ public class AsyncLoader {
         executor.execute(task);
     }
 
-    public <T> void loadSync(Callable<T> callable, Consumer<T> onSuccess) {
-        requestCounter.incrementAndGet();
-        try {
-            T data = callable.call();
-            showContent();
-            onSuccess.accept(data);
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed sync data load", e);
-            showError();
-        }
-    }
-
     private boolean isActive() {
         return activeSupplier == null || activeSupplier.getAsBoolean();
     }
@@ -101,4 +89,3 @@ public class AsyncLoader {
         }
     }
 }
-

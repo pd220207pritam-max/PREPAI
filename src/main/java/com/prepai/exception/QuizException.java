@@ -10,4 +10,3 @@ public class QuizException extends PrepAIException {
         super(message, cause);
     }
 }
-

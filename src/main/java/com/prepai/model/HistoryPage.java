@@ -10,4 +10,3 @@ public record HistoryPage(
         OverallStats overallStats
 ) {
 }
-

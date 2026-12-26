@@ -493,10 +493,15 @@ public class ActiveQuizController extends BaseController {
             Platform.exit();
         } else {
             if (navigator != null) {
+                boolean wasAiQuiz = session != null && session.getSetup() != null && session.getSetup().aiMode();
                 navigator.showAppShell();
                 AppShellController shell = navigator.getAppShellController();
                 if (shell != null) {
-                    shell.showPractice();
+                    if (wasAiQuiz) {
+                        shell.showMockInterview();
+                    } else {
+                        shell.showPractice();
+                    }
                 }
             }
         }
@@ -764,7 +769,6 @@ public class ActiveQuizController extends BaseController {
         saveTask.setOnSucceeded(e -> {
             savedAttemptId = saveTask.getValue();
             submitGuard.markSaved();
-            context.getNavigationState().setLastAttemptId(savedAttemptId);
             callback.onSuccess(savedAttemptId);
         });
 
@@ -788,6 +792,5 @@ public class ActiveQuizController extends BaseController {
             }
         }
     }
-
 
 }

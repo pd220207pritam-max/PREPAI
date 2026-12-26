@@ -124,27 +124,23 @@ public final class Messages {
     public static final String SETTINGS_ABOUT_VERSION = "Version %s";
     public static final String SETTINGS_ABOUT_TECH_STACK = "Built with Java, JavaFX and SQLite.";
     public static final String SETTINGS_ABOUT_STORAGE = "Your quizzes and results are stored only on this computer.";
-    public static final String SETTINGS_ABOUT_AI_PLANNED = "AI features are planned for a future version.";
+    public static final String SETTINGS_ABOUT_AI_POWERED = "AI Quiz generation and study coaching powered by Groq.";
     public static final String SETTINGS_LOGOUT_BUTTON = "Log out";
     public static final String SETTINGS_LOGOUT_SUBTEXT = "You'll return to the sign-in screen.";
     public static final String SETTINGS_LOADING = "Loading your settings…";
 
-    public static final String MOCK_TITLE = "Mock Interview";
-    public static final String MOCK_BADGE = "PLANNED — NEXT PHASE";
-    public static final String MOCK_PARAGRAPH = "A future feature for rehearsing a full interview, with follow-up questions based on your answers.";
-    public static final String MOCK_CARD_TAG = "PLANNED";
-    public static final String MOCK_CAP_1 = "AI-generated technical and aptitude questions";
-    public static final String MOCK_CAP_2 = "AI evaluation of descriptive answers";
-    public static final String MOCK_CAP_3 = "Personalised feedback and improvement suggestions";
-    public static final String MOCK_CAP_4 = "AI-powered mock interviews";
-    public static final String MOCK_CAP_5 = "Follow-up questions based on your previous answers";
-    public static final String MOCK_CAP_6 = "Resume upload and analysis";
-    public static final String MOCK_CAP_7 = "Interview questions based on your resume";
-    public static final String MOCK_CAP_8 = "Question difficulty that adapts to you";
-    public static final String MOCK_CAP_9 = "Personalised study plans";
-    public static final String MOCK_CAP_10 = "Coding question evaluation";
-    public static final String MOCK_START_BUTTON = "Start interview";
-    public static final String MOCK_BUTTON_TOOLTIP = "Not available yet";
+    public static final String SETTINGS_NAV_AI_API = "AI & API";
+    public static final String SETTINGS_AI_STATUS_CONFIGURED = "Configured (%s)";
+    public static final String SETTINGS_AI_STATUS_MISSING = "Not configured";
+    public static final String SETTINGS_AI_SAVE_BUTTON = "Save AI settings";
+    public static final String SETTINGS_AI_SAVED = "Groq settings saved and active.";
+    public static final String SETTINGS_AI_KEY_REQUIRED = "Enter a valid Groq API key (gsk_...) or clear to remove.";
+    public static final String SETTINGS_AI_SAVE_ERROR = "Could not save Groq configuration file.";
+
+    public static final String AI_QUIZ_TITLE = "AI Quiz";
+    public static final String AI_QUIZ_SUBTITLE = "Generate custom questions with AI. Pick a subject, choose topics, and set your difficulty.";
+    public static final String AI_QUIZ_GENERATE_BUTTON = "Generate quiz →";
+    public static final String AI_QUIZ_GENERATING = "Generating questions…";
 
     private Messages() {
     }

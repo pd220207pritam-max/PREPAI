@@ -6,6 +6,7 @@ import com.prepai.exception.DatabaseException;
 import com.prepai.model.AnswerOption;
 import com.prepai.model.Difficulty;
 import com.prepai.model.McqQuestion;
+import com.prepai.model.QuestionSkillType;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -38,7 +39,7 @@ public class SqliteQuestionDao implements QuestionDao {
 
         String placeholders = String.join(",", Collections.nCopies(categoryIds.size(), "?"));
         String sql = "SELECT id, category_id, difficulty, question_text, option_a, option_b, option_c, option_d, "
-                + "correct_option, explanation FROM questions WHERE category_id IN (" + placeholders + ") "
+                + "correct_option, explanation, topic, skill_type FROM questions WHERE category_id IN (" + placeholders + ") "
                 + "AND difficulty = ? AND source = 'BANK'";
 
         List<McqQuestion> list = new ArrayList<>();
@@ -63,7 +64,9 @@ public class SqliteQuestionDao implements QuestionDao {
                             rs.getString("option_c"),
                             rs.getString("option_d"),
                             AnswerOption.fromString(rs.getString("correct_option")),
-                            rs.getString("explanation")
+                            rs.getString("explanation"),
+                            rs.getString("topic"),
+                            QuestionSkillType.fromString(rs.getString("skill_type"))
                     ));
                 }
             }
@@ -75,36 +78,6 @@ public class SqliteQuestionDao implements QuestionDao {
     }
 
     @Override
-    public int countAvailable(Set<Integer> categoryIds, Difficulty difficulty) throws DatabaseException {
-        if (categoryIds == null || categoryIds.isEmpty()) {
-            return 0;
-        }
-
-        String placeholders = String.join(",", Collections.nCopies(categoryIds.size(), "?"));
-        String sql = "SELECT COUNT(*) FROM questions WHERE category_id IN (" + placeholders + ") AND difficulty = ? AND source = 'BANK'";
-
-        try (Connection conn = databaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-            for (Integer catId : categoryIds) {
-                ps.setInt(idx++, catId);
-            }
-            ps.setString(idx, difficulty.name());
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-            }
-            return 0;
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error counting available questions", e);
-            throw new DatabaseException("Failed to count questions", e);
-        }
-    }
-
-    @Override
     public List<McqQuestion> insertAiQuestions(int subjectId, Difficulty difficulty, List<McqQuestion> questions)
             throws DatabaseException {
         if (questions == null || questions.isEmpty()) {
@@ -112,7 +85,8 @@ public class SqliteQuestionDao implements QuestionDao {
         }
 
         String sql = "INSERT INTO questions (category_id, difficulty, question_text, option_a, option_b, "
-                + "option_c, option_d, correct_option, explanation, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'AI')";
+                + "option_c, option_d, correct_option, explanation, source, topic, skill_type) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'AI', ?, ?)";
 
         List<McqQuestion> result = new ArrayList<>(questions.size());
         try (Connection conn = databaseManager.getConnection()) {
@@ -128,6 +102,12 @@ public class SqliteQuestionDao implements QuestionDao {
                     ps.setString(7, q.getOptionD());
                     ps.setString(8, q.getCorrectOption().name());
                     ps.setString(9, q.getExplanation());
+                    if (q.getTopic() != null) {
+                        ps.setString(10, q.getTopic());
+                    } else {
+                        ps.setNull(10, java.sql.Types.VARCHAR);
+                    }
+                    ps.setString(11, q.getSkillType().name());
                     ps.executeUpdate();
 
                     try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -143,7 +123,9 @@ public class SqliteQuestionDao implements QuestionDao {
                                     q.getOptionC(),
                                     q.getOptionD(),
                                     q.getCorrectOption(),
-                                    q.getExplanation()
+                                    q.getExplanation(),
+                                    q.getTopic(),
+                                    q.getSkillType()
                             ));
                         } else {
                             throw new SQLException("Failed to retrieve generated id for AI question");

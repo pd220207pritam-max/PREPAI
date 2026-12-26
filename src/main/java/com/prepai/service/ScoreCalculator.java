@@ -48,4 +48,3 @@ public final class ScoreCalculator {
         return new ScoreResult(totalQuestions, correct, wrong, unanswered, percent);
     }
 }
-

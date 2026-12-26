@@ -8,8 +8,11 @@ import com.prepai.model.AttemptSort;
 import com.prepai.model.AttemptSummary;
 import com.prepai.model.CategoryPerformance;
 import com.prepai.model.OverallStats;
+import com.prepai.model.QuestionSkillType;
 import com.prepai.model.ScorePoint;
+import com.prepai.model.SkillPerformance;
 import com.prepai.model.SortDirection;
+import com.prepai.model.TopicPerformance;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -199,5 +202,81 @@ public class SqliteAnalyticsDao implements AnalyticsDao {
     public List<AttemptSummary> recentAttempts(int userId, int limit) throws DatabaseException {
         return quizAttemptDao.findPage(userId, null, null, AttemptSort.DATE, SortDirection.DESC, 1, limit);
     }
-}
 
+    @Override
+    public List<SkillPerformance> skillPerformance(int userId) throws DatabaseException {
+        String sql = "SELECT q.skill_type, "
+                + "COUNT(*) AS total, "
+                + "COUNT(CASE WHEN aa.selected_option IS NOT NULL THEN 1 END) AS answered, "
+                + "COUNT(CASE WHEN aa.is_correct = 1 THEN 1 END) AS correct "
+                + "FROM attempt_answers aa "
+                + "JOIN quiz_attempts qa ON qa.id = aa.attempt_id "
+                + "JOIN questions q ON q.id = aa.question_id "
+                + "WHERE qa.user_id = ? "
+                + "GROUP BY q.skill_type";
+
+        List<SkillPerformance> list = new ArrayList<>();
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int answered = rs.getInt("answered");
+                    if (answered <= 0) {
+                        continue;
+                    }
+                    list.add(new SkillPerformance(
+                            QuestionSkillType.fromString(rs.getString("skill_type")),
+                            rs.getInt("total"),
+                            answered,
+                            rs.getInt("correct")
+                    ));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error loading skill performance for user " + userId, e);
+            throw new DatabaseException("Failed to calculate skill performance", e);
+        }
+    }
+
+    @Override
+    public List<TopicPerformance> topicPerformance(int userId) throws DatabaseException {
+        String sql = "SELECT c.id AS category_id, "
+                + "c.name AS category_name, "
+                + "COALESCE(NULLIF(TRIM(q.topic), ''), 'Core Concepts') AS topic_name, "
+                + "COUNT(*) AS total, "
+                + "COUNT(CASE WHEN aa.selected_option IS NOT NULL THEN 1 END) AS answered, "
+                + "COUNT(CASE WHEN aa.is_correct = 1 THEN 1 END) AS correct "
+                + "FROM attempt_answers aa "
+                + "JOIN quiz_attempts qa ON qa.id = aa.attempt_id "
+                + "JOIN questions q ON q.id = aa.question_id "
+                + "JOIN categories c ON c.id = q.category_id "
+                + "WHERE qa.user_id = ? "
+                + "GROUP BY c.id, c.name, COALESCE(NULLIF(TRIM(q.topic), ''), 'Core Concepts') "
+                + "HAVING answered > 0 "
+                + "ORDER BY (1.0 * correct / answered) ASC, (answered - correct) DESC, answered DESC, topic_name ASC";
+
+        List<TopicPerformance> list = new ArrayList<>();
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new TopicPerformance(
+                            rs.getInt("category_id"),
+                            rs.getString("category_name"),
+                            rs.getString("topic_name"),
+                            rs.getInt("total"),
+                            rs.getInt("answered"),
+                            rs.getInt("correct")
+                    ));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error loading topic performance for user " + userId, e);
+            throw new DatabaseException("Failed to calculate topic performance", e);
+        }
+    }
+}

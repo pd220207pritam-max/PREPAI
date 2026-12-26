@@ -10,18 +10,26 @@ import com.prepai.model.QuestionResultStatus;
 import com.prepai.model.QuizSetup;
 import com.prepai.model.ResultData;
 import com.prepai.model.ReviewFilter;
+import com.prepai.model.SkillPerformance;
+import com.prepai.model.TopicPerformance;
 import com.prepai.model.User;
+import com.prepai.model.WeaknessReport;
 import com.prepai.util.AsyncLoader;
 import com.prepai.util.DisplayFormat;
 import com.prepai.util.Messages;
 import com.prepai.util.ScoreComparison;
 import com.prepai.util.TimeUtil;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -65,6 +73,15 @@ public class QuizResultsController extends BaseController {
     @FXML private Label legendUnansweredLabel;
 
     @FXML private FlowPane squaresPane;
+
+    @FXML private VBox insightsCard;
+    @FXML private Label insightsTitleLabel;
+    @FXML private VBox skillBreakdownBox;
+    @FXML private VBox topicBreakdownBox;
+    @FXML private VBox adviceCalloutBox;
+    @FXML private Label adviceTagLabel;
+    @FXML private Label adviceStatusLabel;
+    @FXML private Label adviceBodyLabel;
 
     @FXML private Button reviewButton;
     @FXML private Button startAnotherButton;
@@ -147,9 +164,7 @@ public class QuizResultsController extends BaseController {
         asyncLoader.load(() -> context.getAttemptService().loadResult(userId, attemptId), this::populateData);
     }
 
-
-
-    private void populateData(ResultData data) {
+private void populateData(ResultData data) {
         this.currentData = data;
         if (data == null) {
             return;
@@ -216,6 +231,176 @@ public class QuizResultsController extends BaseController {
         }
 
         populateSquares(data.questionStatuses());
+        populateInsights(data);
+    }
+
+    private void populateInsights(ResultData data) {
+        if (insightsCard == null) {
+            return;
+        }
+        WeaknessReport report = data.weaknessReport();
+        if (report == null || (report.skillBreakdown().isEmpty() && report.topicBreakdown().isEmpty())) {
+            insightsCard.setVisible(false);
+            insightsCard.setManaged(false);
+            return;
+        }
+
+        insightsCard.setVisible(true);
+        insightsCard.setManaged(true);
+
+        if (skillBreakdownBox != null) {
+            skillBreakdownBox.getChildren().clear();
+            int weakestIdx = -1;
+            if (report.weakestSkill().isPresent()) {
+                for (int i = 0; i < report.skillBreakdown().size(); i++) {
+                    if (report.skillBreakdown().get(i).skillType() == report.weakestSkill().get().skillType()) {
+                        weakestIdx = i;
+                        break;
+                    }
+                }
+            }
+            for (int i = 0; i < report.skillBreakdown().size(); i++) {
+                SkillPerformance sp = report.skillBreakdown().get(i);
+                boolean isWeakest = (i == weakestIdx);
+                VBox row = new VBox(5.0);
+
+                HBox top = new HBox(8.0);
+                top.setAlignment(Pos.CENTER_LEFT);
+                Label nameLbl = new Label(sp.skillType().getDisplayName());
+                nameLbl.getStyleClass().add("body-md");
+                top.getChildren().add(nameLbl);
+
+                if (isWeakest) {
+                    Label weakPill = new Label("NEEDS WORK");
+                    weakPill.getStyleClass().addAll("pill-tag", "tag-needs-work");
+                    top.getChildren().add(weakPill);
+                }
+
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                top.getChildren().add(spacer);
+
+                Label statLbl = new Label(DisplayFormat.percent(sp.getOverallPercent())
+                        + "  " + sp.correct() + "/" + sp.total());
+                statLbl.getStyleClass().add("label-mono-sm");
+                top.getChildren().add(statLbl);
+
+                StackPane track = new StackPane();
+                track.getStyleClass().add("analytics-subject-bar-track");
+                track.setMinHeight(6.0);
+                track.setPrefHeight(6.0);
+                track.setMaxHeight(6.0);
+                track.setAlignment(Pos.CENTER_LEFT);
+
+                Region bar = new Region();
+                bar.setMinHeight(6.0);
+                bar.setPrefHeight(6.0);
+                bar.setMaxHeight(6.0);
+                if (isWeakest) {
+                    bar.getStyleClass().add("analytics-subject-bar-vermilion");
+                } else if (sp.correct() == sp.total()) {
+                    bar.getStyleClass().add("analytics-subject-bar-lime");
+                } else {
+                    bar.getStyleClass().add("analytics-subject-bar-ink");
+                }
+                double fraction = Math.min(1.0, Math.max(0.0, sp.getOverallPercent() / 100.0));
+                bar.prefWidthProperty().bind(track.widthProperty().multiply(fraction));
+                track.getChildren().add(bar);
+
+                row.getChildren().addAll(top, track);
+                skillBreakdownBox.getChildren().add(row);
+            }
+        }
+
+        if (topicBreakdownBox != null) {
+            topicBreakdownBox.getChildren().clear();
+            for (TopicPerformance tp : report.topicBreakdown()) {
+                HBox row = new HBox(10.0);
+                row.setAlignment(Pos.CENTER_LEFT);
+                row.getStyleClass().add("hairline-row");
+
+                Label topicLbl = new Label(tp.topic());
+                topicLbl.getStyleClass().add("body-sm");
+                topicLbl.setWrapText(true);
+                HBox.setHgrow(topicLbl, Priority.ALWAYS);
+
+                Label statLbl = new Label(DisplayFormat.percent(tp.getOverallPercent())
+                        + " (" + tp.correct() + "/" + tp.total() + ")");
+                statLbl.getStyleClass().add("label-mono-sm");
+                if (tp.correct() < tp.total()) {
+                    statLbl.getStyleClass().add("text-vermilion");
+                }
+
+                row.getChildren().addAll(topicLbl, statLbl);
+
+                if (tp.correct() < tp.total()) {
+                    Button practiceBtn = new Button("Practice →");
+                    practiceBtn.getStyleClass().add("btn-link");
+                    practiceBtn.setOnAction(e -> {
+                        AppContext context = appContext != null ? appContext : AppContext.getInstance();
+                        QuizSetup aiSetup = new QuizSetup(
+                                java.util.Set.of(tp.categoryId()),
+                                data.summary().difficulty(),
+                                10,
+                                tp.topic(),
+                                true
+                        );
+                        context.getNavigationState().setPendingAiQuizSetup(aiSetup);
+                        if (appShellController != null) {
+                            appShellController.showMockInterview();
+                        }
+                    });
+                    row.getChildren().add(practiceBtn);
+                }
+
+                topicBreakdownBox.getChildren().add(row);
+            }
+        }
+
+        if (adviceTagLabel != null) {
+            adviceTagLabel.getStyleClass().removeAll("tag-strongest", "tag-needs-work");
+            adviceTagLabel.getStyleClass().add(report.weakestSkill().isEmpty() && report.weakestTopic().isEmpty()
+                    ? "tag-strongest" : "tag-needs-work");
+        }
+
+        if (report.cachedAiAdvice().isPresent()) {
+            if (adviceStatusLabel != null) {
+                adviceStatusLabel.setText("AI study advice");
+            }
+            if (adviceBodyLabel != null) {
+                adviceBodyLabel.setText(report.cachedAiAdvice().get());
+            }
+            return;
+        }
+
+        if (adviceBodyLabel != null) {
+            adviceBodyLabel.setText(report.fallbackAdvice());
+        }
+
+        AppContext context = appContext != null ? appContext : AppContext.getInstance();
+        if (context.getGroqConfig() != null && context.getGroqConfig().isConfigured()
+                && context.getWeaknessAdviceService() != null) {
+            if (adviceStatusLabel != null) {
+                adviceStatusLabel.setText("Generating AI advice…");
+            }
+            final int targetAttemptId = attemptId;
+            context.getAppExecutor().execute(() -> {
+                String generated = context.getWeaknessAdviceService().getOrGenerateAttemptAdvice(targetAttemptId, data);
+                Platform.runLater(() -> {
+                    if (!active) {
+                        return;
+                    }
+                    if (adviceBodyLabel != null && generated != null && !generated.isBlank()) {
+                        adviceBodyLabel.setText(generated);
+                    }
+                    if (adviceStatusLabel != null) {
+                        adviceStatusLabel.setText("Personalized study advice");
+                    }
+                });
+            });
+        } else if (adviceStatusLabel != null) {
+            adviceStatusLabel.setText("Diagnostic summary");
+        }
     }
 
     private void populateSquares(List<PositionResult> statuses) {
@@ -298,10 +483,16 @@ public class QuizResultsController extends BaseController {
         AppContext context = appContext != null ? appContext : AppContext.getInstance();
         try {
             Set<Integer> catIds = context.getQuizAttemptDao().findCategoryIdsByAttemptId(attemptId);
-            QuizSetup setup = new QuizSetup(catIds, currentData.summary().difficulty(), currentData.summary().total());
-            context.getNavigationState().setPendingQuizSetup(setup);
+            boolean aiAttempt = context.getQuizAttemptDao().isAiAttempt(attemptId);
+            QuizSetup setup = new QuizSetup(catIds, currentData.summary().difficulty(), currentData.summary().total(), null, aiAttempt);
             if (appShellController != null) {
-                appShellController.showPractice();
+                if (aiAttempt) {
+                    context.getNavigationState().setPendingAiQuizSetup(setup);
+                    appShellController.showMockInterview();
+                } else {
+                    context.getNavigationState().setPendingQuizSetup(setup);
+                    appShellController.showPractice();
+                }
             }
         } catch (DatabaseException e) {
             LOGGER.log(Level.SEVERE, "Failed to load attempt categories for retrying quiz", e);
@@ -315,4 +506,3 @@ public class QuizResultsController extends BaseController {
         }
     }
 }
-

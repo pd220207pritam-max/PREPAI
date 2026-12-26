@@ -270,18 +270,6 @@
                                         </HBox>
                                     </children>
                                 </VBox>
-
-                                <VBox styleClass="card, mock-interview-tile" spacing="12.0" minWidth="280.0" prefWidth="320.0" HBox.hgrow="NEVER" mouseTransparent="true">
-                                    <children>
-                                        <HBox>
-                                            <children>
-                                                <Label text="PLANNED" styleClass="pill-tag, tag-planned"/>
-                                            </children>
-                                        </HBox>
-                                        <Label text="Mock Interview" styleClass="headline-sm"/>
-                                        <Label text="AI-powered mock interviews — planned for the next phase." styleClass="body-sm" wrapText="true"/>
-                                    </children>
-                                </VBox>
                             </children>
                         </HBox>
                     </children>

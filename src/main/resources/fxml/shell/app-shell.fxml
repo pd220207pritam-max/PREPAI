@@ -35,16 +35,9 @@
                         styleClass="sidebar-nav-item"
                         onAction="#onAnalyticsClick"/>
 
-                <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="sidebar-nav-item-container">
-                    <Button fx:id="navMock" text="Mock Interview" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                            styleClass="sidebar-nav-item"
-                            onAction="#onMockClick"/>
-                    <Label text="SOON" styleClass="sidebar-badge">
-                        <HBox.margin>
-                            <Insets right="16.0"/>
-                        </HBox.margin>
-                    </Label>
-                </HBox>
+                <Button fx:id="navMock" text="AI Quiz" maxWidth="Infinity"
+                        styleClass="sidebar-nav-item"
+                        onAction="#onMockClick"/>
 
                 <Button fx:id="navSettings" text="Settings" maxWidth="Infinity"
                         styleClass="sidebar-nav-item"

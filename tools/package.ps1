@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 Write-Output "Compiling and packaging PrepAI JAR..."
-& .\mvnw.cmd clean package dependency:copy-dependencies -DoutputDirectory=target/package-input -DskipTests
+& .\mvnw.cmd clean package dependency:copy-dependencies -DoutputDirectory=target/package-input
 
 Write-Output "Copying main application JAR to package input..."
 Copy-Item "target/prepai-1.0.0.jar" "target/package-input/"

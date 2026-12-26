@@ -19,12 +19,8 @@ public class AuthService {
     private final PasswordHasher passwordHasher;
 
     public AuthService(UserDao userDao) {
-        this(userDao, new PasswordHasher());
-    }
-
-    public AuthService(UserDao userDao, PasswordHasher passwordHasher) {
         this.userDao = Objects.requireNonNull(userDao, "UserDao cannot be null");
-        this.passwordHasher = Objects.requireNonNull(passwordHasher, "PasswordHasher cannot be null");
+        this.passwordHasher = new PasswordHasher();
     }
 
     public User register(String fullName, String email, String password, String confirmPassword)

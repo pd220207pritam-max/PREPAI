@@ -9,24 +9,14 @@ import java.util.Optional;
 
 public enum ScoreRange {
 
-    LAST_10("Last 10", 10),
-    LAST_30("Last 30", 30),
-    ALL("All", Integer.MAX_VALUE);
+    LAST_10(10),
+    LAST_30(30),
+    ALL(Integer.MAX_VALUE);
 
-    private final String displayName;
     private final int limit;
 
-    ScoreRange(String displayName, int limit) {
-        this.displayName = displayName;
+    ScoreRange(int limit) {
         this.limit = limit;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public int getLimit() {
-        return limit;
     }
 
     public List<SequencedScorePoint> apply(List<SequencedScorePoint> list) {
@@ -55,4 +45,3 @@ public enum ScoreRange {
         return Optional.ofNullable(best);
     }
 }
-

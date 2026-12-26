@@ -24,20 +24,17 @@ import com.prepai.service.QuizService;
 import com.prepai.service.SessionManager;
 import com.prepai.service.SettingsService;
 import com.prepai.util.AppExecutor;
-import com.prepai.util.PasswordHasher;
 
 public class AppContext {
 
     private static AppContext instance;
 
-    private final DatabaseManager databaseManager;
     private final UserDao userDao;
     private final CategoryDao categoryDao;
     private final QuestionDao questionDao;
     private final QuizAttemptDao quizAttemptDao;
     private final AnalyticsDao analyticsDao;
     private final UserPreferenceDao userPreferenceDao;
-    private final PasswordHasher passwordHasher;
     private final AuthService authService;
     private final DashboardService dashboardService;
     private final QuizService quizService;
@@ -48,16 +45,13 @@ public class AppContext {
     private final SessionManager sessionManager;
     private final AppExecutor appExecutor;
     private final NavigationState navigationState;
-    private final GroqConfig groqConfig;
-    private final GroqClient groqClient;
-    private final com.prepai.service.AiQuizService aiQuizService;
+    private volatile GroqConfig groqConfig;
+    private volatile GroqClient groqClient;
+    private volatile com.prepai.service.AiQuizService aiQuizService;
+    private volatile com.prepai.service.WeaknessAdviceService weaknessAdviceService;
 
-    public AppContext() {
-        this(DatabaseManager.getInstance());
-    }
-
-    public AppContext(DatabaseManager databaseManager) {
-        this.databaseManager = databaseManager;
+    private AppContext() {
+        DatabaseManager databaseManager = DatabaseManager.getInstance();
         this.userDao = new SqliteUserDao(databaseManager);
         this.categoryDao = new SqliteCategoryDao(databaseManager);
         this.questionDao = new SqliteQuestionDao(databaseManager);
@@ -65,8 +59,7 @@ public class AppContext {
         this.analyticsDao = new SqliteAnalyticsDao(databaseManager, this.quizAttemptDao);
         this.userPreferenceDao = new SqliteUserPreferenceDao(databaseManager);
 
-        this.passwordHasher = new PasswordHasher();
-        this.authService = new AuthService(this.userDao, this.passwordHasher);
+        this.authService = new AuthService(this.userDao);
         this.dashboardService = new DashboardService(this.analyticsDao, this.quizAttemptDao, this.categoryDao);
         this.quizService = new QuizService(this.questionDao, this.quizAttemptDao);
         this.practiceService = new PracticeService(this.categoryDao, this.analyticsDao);
@@ -79,6 +72,7 @@ public class AppContext {
         this.groqConfig = GroqConfig.load();
         this.groqClient = new com.prepai.ai.GroqClient(this.groqConfig);
         this.aiQuizService = new com.prepai.service.AiQuizService(this.questionDao, this.categoryDao, this.groqClient);
+        this.weaknessAdviceService = new com.prepai.service.WeaknessAdviceService(this.groqClient, this.quizAttemptDao);
     }
 
     public static synchronized AppContext getInstance() {
@@ -86,16 +80,6 @@ public class AppContext {
             instance = new AppContext();
         }
         return instance;
-    }
-
-    public static synchronized void setInstance(AppContext context) {
-        instance = context;
-    }
-
-
-
-    public UserDao getUserDao() {
-        return userDao;
     }
 
     public CategoryDao getCategoryDao() {
@@ -109,14 +93,6 @@ public class AppContext {
     public QuizAttemptDao getQuizAttemptDao() {
         return quizAttemptDao;
     }
-
-    public AnalyticsDao getAnalyticsDao() {
-        return analyticsDao;
-    }
-
-
-
-
 
     public AuthService getAuthService() {
         return authService;
@@ -158,16 +134,23 @@ public class AppContext {
         return navigationState;
     }
 
+    public synchronized void reloadGroqConfig() {
+        this.groqConfig = GroqConfig.load();
+        this.groqClient = new com.prepai.ai.GroqClient(this.groqConfig);
+        this.aiQuizService = new com.prepai.service.AiQuizService(this.questionDao, this.categoryDao, this.groqClient);
+        this.weaknessAdviceService = new com.prepai.service.WeaknessAdviceService(this.groqClient, this.quizAttemptDao);
+    }
+
     public GroqConfig getGroqConfig() {
         return groqConfig;
     }
 
-    public com.prepai.ai.GroqClient getGroqClient() {
-        return groqClient;
-    }
-
     public com.prepai.service.AiQuizService getAiQuizService() {
         return aiQuizService;
+    }
+
+    public com.prepai.service.WeaknessAdviceService getWeaknessAdviceService() {
+        return weaknessAdviceService;
     }
 
     private volatile com.prepai.service.QuizTimer activeQuizTimer;
@@ -181,8 +164,6 @@ public class AppContext {
             this.activeQuizTimer = null;
         }
     }
-
-
 
     public synchronized void shutdown() {
         if (activeQuizTimer != null) {

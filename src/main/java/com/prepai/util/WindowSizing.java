@@ -47,4 +47,3 @@ public final class WindowSizing {
         return new WindowBounds(x, y, windowWidth, windowHeight);
     }
 }
-

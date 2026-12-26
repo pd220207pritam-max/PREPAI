@@ -6,4 +6,3 @@ public record ScorePoint(
         double scorePercent
 ) {
 }
-

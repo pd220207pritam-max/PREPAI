@@ -2,6 +2,7 @@ package com.prepai.controller.settings;
 
 import com.prepai.config.AppConfig;
 import com.prepai.config.AppContext;
+import com.prepai.config.GroqConfig;
 import com.prepai.controller.BaseController;
 import com.prepai.controller.shell.AppShellController;
 import com.prepai.model.SettingsData;
@@ -17,23 +18,24 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
-
 public class SettingsController extends BaseController {
 
-
-    @FXML private Label titleLabel;
+@FXML private Label titleLabel;
     @FXML private Label subtitleLabel;
 
     @FXML private VBox anchorNavBox;
     @FXML private Button navProfileBtn;
     @FXML private Button navAppearanceBtn;
+    @FXML private Button navAiApiBtn;
     @FXML private Button navAboutBtn;
     @FXML private Button navSessionBtn;
 
@@ -69,6 +71,15 @@ public class SettingsController extends BaseController {
     @FXML private Label darkOptionLabel;
     @FXML private SVGPath darkCheckIcon;
     @FXML private Label themeHelperLabel;
+
+    @FXML private VBox aiApiSection;
+    @FXML private Label aiApiHeaderLabel;
+    @FXML private Label aiStatusValueLabel;
+    @FXML private PasswordField groqApiKeyField;
+    @FXML private TextField groqModelField;
+    @FXML private Button saveAiConfigButton;
+    @FXML private Label aiSaveStatusLabel;
+    @FXML private Label aiConfigHelperLabel;
 
     @FXML private VBox aboutSection;
     @FXML private Label aboutHeaderLabel;
@@ -119,8 +130,9 @@ public class SettingsController extends BaseController {
 
         navProfileBtn.setText("01. " + Messages.SETTINGS_NAV_PROFILE.toUpperCase());
         navAppearanceBtn.setText("02. " + Messages.SETTINGS_NAV_APPEARANCE.toUpperCase());
-        navAboutBtn.setText("03. " + Messages.SETTINGS_NAV_ABOUT.toUpperCase());
-        navSessionBtn.setText("04. " + Messages.SETTINGS_NAV_SESSION.toUpperCase());
+        navAiApiBtn.setText("03. " + Messages.SETTINGS_NAV_AI_API.toUpperCase());
+        navAboutBtn.setText("04. " + Messages.SETTINGS_NAV_ABOUT.toUpperCase());
+        navSessionBtn.setText("05. " + Messages.SETTINGS_NAV_SESSION.toUpperCase());
 
         profileHeaderLabel.setText(Messages.SETTINGS_NAV_PROFILE);
         profileNameTitle.setText(Messages.SETTINGS_PROFILE_NAME);
@@ -142,7 +154,8 @@ public class SettingsController extends BaseController {
         aboutTaglineLabel.setText(AppConfig.APP_SUBTITLE);
         aboutTechStackLabel.setText(Messages.SETTINGS_ABOUT_TECH_STACK);
         aboutStorageLabel.setText(Messages.SETTINGS_ABOUT_STORAGE);
-        aboutAiPlannedLabel.setText(Messages.SETTINGS_ABOUT_AI_PLANNED);
+        aboutAiPlannedLabel.setText(Messages.SETTINGS_ABOUT_AI_POWERED);
+        saveAiConfigButton.setText(Messages.SETTINGS_AI_SAVE_BUTTON);
 
         sessionHeaderLabel.setText(Messages.SETTINGS_NAV_SESSION);
         logoutButton.setText(Messages.SETTINGS_LOGOUT_BUTTON);
@@ -224,24 +237,80 @@ public class SettingsController extends BaseController {
         );
     }
 
-    public void loadSync(int userId) {
-        this.currentUserId = userId;
-        AppContext context = appContext != null ? appContext : AppContext.getInstance();
-        if (this.asyncLoader == null) {
-            this.asyncLoader = new AsyncLoader(context.getAppExecutor(), loadingBox, errorBox, sectionsBox, () -> active);
-        }
-        asyncLoader.loadSync(
-                () -> context.getSettingsService().load(userId),
-                this::populateFromData
-        );
-    }
-
-    public void populateFromData(SettingsData data) {
+    private void populateFromData(SettingsData data) {
         if (data == null) return;
         profileNameValue.setText(data.fullName());
         profileEmailValue.setText(data.email());
         profileMemberSinceValue.setText(displayFormat.fullDate(data.createdAt()));
         updateThemeSelectionUi(data.theme());
+        refreshAiConfigUi();
+    }
+
+    private void refreshAiConfigUi() {
+        AppContext context = appContext != null ? appContext : AppContext.getInstance();
+        GroqConfig cfg = context.getGroqConfig();
+        if (cfg != null && cfg.isConfigured()) {
+            aiStatusValueLabel.setText(String.format(Messages.SETTINGS_AI_STATUS_CONFIGURED, cfg.getMaskedApiKey()));
+            aiStatusValueLabel.getStyleClass().removeAll("tag-needs-work");
+            if (!aiStatusValueLabel.getStyleClass().contains("pill-tag")) {
+                aiStatusValueLabel.getStyleClass().add("pill-tag");
+            }
+            if (!aiStatusValueLabel.getStyleClass().contains("tag-strongest")) {
+                aiStatusValueLabel.getStyleClass().add("tag-strongest");
+            }
+        } else {
+            aiStatusValueLabel.setText(Messages.SETTINGS_AI_STATUS_MISSING);
+            aiStatusValueLabel.getStyleClass().removeAll("tag-strongest");
+            if (!aiStatusValueLabel.getStyleClass().contains("pill-tag")) {
+                aiStatusValueLabel.getStyleClass().add("pill-tag");
+            }
+            if (!aiStatusValueLabel.getStyleClass().contains("tag-needs-work")) {
+                aiStatusValueLabel.getStyleClass().add("tag-needs-work");
+            }
+        }
+        if (groqModelField != null && cfg != null) {
+            groqModelField.setText(cfg.getModel());
+        }
+    }
+
+    @FXML
+    public void onSaveAiConfigClick() {
+        String keyInput = groqApiKeyField != null ? groqApiKeyField.getText() : null;
+        String modelInput = groqModelField != null ? groqModelField.getText() : null;
+
+        AppContext context = appContext != null ? appContext : AppContext.getInstance();
+        GroqConfig existing = context.getGroqConfig();
+        String effectiveKey = (keyInput != null && !keyInput.isBlank())
+                ? keyInput
+                : (existing != null ? existing.getApiKey() : null);
+
+        if (effectiveKey == null || effectiveKey.isBlank()) {
+            showAiStatus(Messages.SETTINGS_AI_KEY_REQUIRED, true);
+            return;
+        }
+
+        try {
+            GroqConfig.saveWorkingDirConfig(effectiveKey, modelInput);
+            context.reloadGroqConfig();
+            if (groqApiKeyField != null) {
+                groqApiKeyField.clear();
+            }
+            refreshAiConfigUi();
+            showAiStatus(Messages.SETTINGS_AI_SAVED, false);
+        } catch (Exception e) {
+            showAiStatus(Messages.SETTINGS_AI_SAVE_ERROR, true);
+        }
+    }
+
+    private void showAiStatus(String msg, boolean isError) {
+        if (aiSaveStatusLabel == null) {
+            return;
+        }
+        aiSaveStatusLabel.setText(msg);
+        aiSaveStatusLabel.getStyleClass().removeAll("text-error", "text-lime", "text-muted");
+        aiSaveStatusLabel.getStyleClass().add(isError ? "text-error" : "text-muted");
+        aiSaveStatusLabel.setVisible(true);
+        aiSaveStatusLabel.setManaged(true);
     }
 
     private void updateThemeSelectionUi(Theme theme) {
@@ -308,13 +377,19 @@ public class SettingsController extends BaseController {
     @FXML
     public void onAnchorAppearanceClick() {
         setActiveAnchor(navAppearanceBtn);
-        scrollToNode(appearanceSection, 0.33);
+        scrollToNode(appearanceSection, 0.25);
+    }
+
+    @FXML
+    public void onAnchorAiApiClick() {
+        setActiveAnchor(navAiApiBtn);
+        scrollToNode(aiApiSection, 0.50);
     }
 
     @FXML
     public void onAnchorAboutClick() {
         setActiveAnchor(navAboutBtn);
-        scrollToNode(aboutSection, 0.66);
+        scrollToNode(aboutSection, 0.75);
     }
 
     @FXML
@@ -324,7 +399,7 @@ public class SettingsController extends BaseController {
     }
 
     private void setActiveAnchor(Button activeBtn) {
-        Button[] buttons = {navProfileBtn, navAppearanceBtn, navAboutBtn, navSessionBtn};
+        Button[] buttons = {navProfileBtn, navAppearanceBtn, navAiApiBtn, navAboutBtn, navSessionBtn};
         for (Button btn : buttons) {
             if (btn == activeBtn) {
                 if (!btn.getStyleClass().contains("active")) {
@@ -355,6 +430,5 @@ public class SettingsController extends BaseController {
             appShellController.handleLogout();
         }
     }
-
 
 }

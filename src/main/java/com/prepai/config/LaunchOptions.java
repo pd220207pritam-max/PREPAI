@@ -8,18 +8,16 @@ public final class LaunchOptions {
 
     private static final Logger LOGGER = Logger.getLogger(LaunchOptions.class.getName());
 
-    private final boolean seedDemo;
     private final int secondsPerQuestion;
     private final String dbPath;
 
-    public LaunchOptions(boolean seedDemo, int secondsPerQuestion, String dbPath) {
-        this.seedDemo = seedDemo;
+    public LaunchOptions(int secondsPerQuestion, String dbPath) {
         this.secondsPerQuestion = secondsPerQuestion;
         this.dbPath = dbPath;
     }
 
     public static LaunchOptions defaults() {
-        return new LaunchOptions(false, AppConfig.SECONDS_PER_QUESTION, null);
+        return new LaunchOptions(AppConfig.SECONDS_PER_QUESTION, null);
     }
 
     public static LaunchOptions parse(String... args) {
@@ -36,11 +34,6 @@ public final class LaunchOptions {
                     }
                 }
             }
-        }
-
-        boolean seedDemo = tokens.contains("--seed-demo");
-        if (seedDemo) {
-            LOGGER.info("Active option: --seed-demo");
         }
 
         int seconds = AppConfig.SECONDS_PER_QUESTION;
@@ -78,11 +71,7 @@ public final class LaunchOptions {
             LOGGER.info("Active option: --db=" + db);
         }
 
-        return new LaunchOptions(seedDemo, seconds, db);
-    }
-
-    public boolean isSeedDemo() {
-        return seedDemo;
+        return new LaunchOptions(seconds, db);
     }
 
     public int secondsPerQuestion() {
